@@ -10,13 +10,13 @@
 /* VOICE everyday money tool, calm and tidy
    IDEA a smart-home energy panel crossed with a pastel banking app
    PICTURE the monthly spend as stacked bars, one colour per kind of bill
-   COLOUR grey ground, white cards, ink #16181D; lime luce, red gas, sky acqua, forest TARI
+   COLOUR grey ground, white cards, ink #16181D; lime luce, red gas, sky acqua, forest TARI, violet extra
    TYPE Plus Jakarta Sans throughout
    LAYOUT phone: one column, dark pill nav at the bottom; laptop: chart + cards left, deadlines right */
 :root{color-scheme:light dark;--bg:light-dark(#F2F3F5,#0E0F12);--card:light-dark(#FFFFFF,#1A1C21);--ink:light-dark(#16181D,#EEF0F3);--mut:light-dark(#5F6470,#A3A8B3);--line:light-dark(#E3E5E8,#2A2D33);--ghost:light-dark(#DADDE2,#33363D);--nav:#16181D;
---luce:#8BC34A;--gas:#E5484D;--acqua:#3BA0E0;--tari:light-dark(#2F6B4F,#4E9C74);
---luceP:light-dark(#E4F5C8,#24301A);--gasP:light-dark(#FCE3E3,#3A1E20);--acquaP:light-dark(#DCEEFB,#16293A);--tariP:light-dark(#D6E5DC,#1C2D24);
---luceT:light-dark(#3F4A2A,#C9E3A8);--gasT:light-dark(#6B2A2D,#F3B7B9);--acquaT:light-dark(#1F4A66,#A9D3F0);--tariT:light-dark(#1E3D2E,#B5D6C3)}
+--luce:#8BC34A;--gas:#E5484D;--acqua:#3BA0E0;--tari:light-dark(#2F6B4F,#4E9C74);--extra:light-dark(#7C5CE0,#A48CF5);
+--luceP:light-dark(#E4F5C8,#24301A);--gasP:light-dark(#FCE3E3,#3A1E20);--acquaP:light-dark(#DCEEFB,#16293A);--tariP:light-dark(#D6E5DC,#1C2D24);--extraP:light-dark(#ECE6FD,#262038);
+--luceT:light-dark(#3F4A2A,#C9E3A8);--gasT:light-dark(#6B2A2D,#F3B7B9);--acquaT:light-dark(#1F4A66,#A9D3F0);--tariT:light-dark(#1E3D2E,#B5D6C3);--extraT:light-dark(#3D2C7A,#D2C6FA)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -117,7 +117,7 @@ input[type=search]{height:44px;border-radius:22px;border:0;background:var(--card
 <body>
 <div class="wrap">
 <header>
-<div class="brand"><div class="logo" id="logo" role="button" tabindex="0"></div><div><div class="sub" id="upd">Luce, gas, acqua e TARI</div><h1>Le mie bollette</h1></div></div>
+<div class="brand"><div class="logo" id="logo" role="button" tabindex="0"></div><div><div class="sub" id="upd">Bollette e spese di casa</div><h1>Le mie bollette</h1></div></div>
 <button class="btn" id="refresh" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Aggiorna</button>
 </header>
 <div id="status" class="note" style="display:none;margin-bottom:14px"></div>
@@ -209,9 +209,11 @@ const T = {
   luce:{n:'Luce',u:'kWh',c:'var(--luce)',p:'var(--luceP)',t:'var(--luceT)',ink:'#16181D',ic:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'},
   gas:{n:'Gas',u:'Smc',c:'var(--gas)',p:'var(--gasP)',t:'var(--gasT)',ink:'#fff',ic:'<path d="M12 2c3 4 6 6.5 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 .5 2 1.5 3 3 3-1-3 0-5 0-7z"/>'},
   acqua:{n:'Acqua',u:'m³',c:'var(--acqua)',p:'var(--acquaP)',t:'var(--acquaT)',ink:'#16181D',ic:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'},
-  tari:{n:'TARI',u:'',c:'var(--tari)',p:'var(--tariP)',t:'var(--tariT)',ink:'#fff',ic:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'}
+  tari:{n:'TARI',u:'',c:'var(--tari)',p:'var(--tariP)',t:'var(--tariT)',ink:'#fff',ic:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'},
+  extra:{n:'Extra',u:'',c:'var(--extra)',p:'var(--extraP)',t:'var(--extraT)',ink:'#fff',ic:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'}
 };
-const KEYS = ['luce','gas','acqua','tari'];
+const KEYS = ['luce','gas','acqua','tari','extra'];
+const noCons = k => k==='tari' || k==='extra';
 const MS = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const MSS = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
 const $ = s => document.querySelector(s);
@@ -228,7 +230,7 @@ function periodLbl(b){ const a = pd(b.dal), z = pd(b.al); if(!a||!z) return 'Per
 function spread(b){ const a = pd(b.dal), z = pd(b.al), out = {}; if(!a||!z||z<a){ const k = (b.al||b.dal||b.scadenza||'').slice(0,7); if(k) out[k]=1; return out; }
   let n = 0; for(let d = new Date(a); d <= z; d.setDate(d.getDate()+1)){ const k = iso(d).slice(0,7); out[k]=(out[k]||0)+1; n++; }
   for(const k in out) out[k]/=n; return out; }
-const unit = b => (b.consumo>0 && b.tipo!=='tari') ? b.importo/b.consumo : null;
+const unit = b => (b.consumo>0 && !noCons(b.tipo)) ? b.importo/b.consumo : null;
 
 let bills = [], view = 'home', year = null, gType = 'luce', aType = 'all', selMonth = null;
 let db = null, assets = null, sample = null;
@@ -349,22 +351,22 @@ function renderGrafici(){
   const inYear = list.filter(b=>Object.keys(spread(b)).some(k=>+k.slice(0,4)===year));
   let days = 0; inYear.forEach(b=>{ const a=pd(b.dal), z=pd(b.al); if(a&&z) days += (z-a)/864e5+1; });
   const u = cons>0 ? spend/cons : null;
-  $('#gKpis').innerHTML = [['Spesa '+year, eur(spend)], gType==='tari'?null:['Consumo '+year, num(cons,1)+' '+t.u], u&&gType!=='tari'?['Costo medio', u.toFixed(2).replace('.',',')+' €/'+t.u]:null,
-    days&&gType!=='tari'?['Al giorno', num(inYear.reduce((s,b)=>s+(b.consumo||0),0)/days,2)+' '+t.u]:null, ['Bollette', String(list.length)]].filter(Boolean).map(([a,b])=>`<div class="kpi"><div>${a}</div><div>${esc(b)}</div></div>`).join('');
-  $('#gT1').textContent = gType==='tari' ? 'Spesa mensile TARI' : 'Consumi mensili ('+t.u+')';
-  if(gType==='tari'){ drawStackSingle($('#figCons'), year); $('#legCons').innerHTML=''; $('#gS1').textContent='Rate divise sui mesi di competenza'; }
+  $('#gKpis').innerHTML = [['Spesa '+year, eur(spend)], noCons(gType)?null:['Consumo '+year, num(cons,1)+' '+t.u], u&&!noCons(gType)?['Costo medio', u.toFixed(2).replace('.',',')+' €/'+t.u]:null,
+    days&&!noCons(gType)?['Al giorno', num(inYear.reduce((s,b)=>s+(b.consumo||0),0)/days,2)+' '+t.u]:null, ['Bollette', String(list.length)]].filter(Boolean).map(([a,b])=>`<div class="kpi"><div>${a}</div><div>${esc(b)}</div></div>`).join('');
+  $('#gT1').textContent = noCons(gType) ? 'Spesa mensile '+t.n : 'Consumi mensili ('+t.u+')';
+  if(noCons(gType)){ drawStackSingle($('#figCons'), year, gType); $('#legCons').innerHTML=''; $('#gS1').textContent='Rate divise sui mesi di competenza'; }
   else { const r = drawCons($('#figCons'), year, gType); const pc = r.prev.reduce((a,b)=>a+b,0);
     $('#gS1').textContent = pc>0 ? `${year-1}: ${num(pc,1)} ${t.u}` : 'Consumo diviso sui mesi in base ai giorni del periodo';
     $('#legCons').innerHTML = `<span><i class="dot" style="background:${t.c}"></i>${year}</span><span><i class="dot" style="background:var(--ghost)"></i>${year-1}</span>`; }
-  $('#figUnit').parentElement.style.display = gType==='tari' ? 'none' : '';
-  if(gType!=='tari'){ drawUnit($('#figUnit'), list, gType); $('#gS2').textContent = 'Importo totale diviso per il consumo, in €/'+t.u+', bolletta per bolletta'; }
+  $('#figUnit').parentElement.style.display = noCons(gType) ? 'none' : '';
+  if(!noCons(gType)){ drawUnit($('#figUnit'), list, gType); $('#gS2').textContent = 'Importo totale diviso per il consumo, in €/'+t.u+', bolletta per bolletta'; }
   const sorted = [...list].sort((a,b)=>(b.al||'').localeCompare(a.al||''));
   $('#gList').innerHTML = sorted.length ? sorted.map(b=>billRow(b)).join('') : `<div class="card empty">Nessuna bolletta ${esc(t.n.toLowerCase())} caricata.</div>`;
 }
-function drawStackSingle(el,y){ const mo = monthly(y,'tari').m.tari; const max=Math.max(1,...mo);
+function drawStackSingle(el,y,k){ const mo = monthly(y,k).m[k]; const max=Math.max(1,...mo);
   const draw=()=>{ const W=el.clientWidth,H=el.clientHeight,L=34,B=22,top=16,bw=(W-L)/12,sc=(H-B-top)/max; let g='';
-    for(let i=0;i<12;i++){ const x=L+i*bw+bw*.25,w=bw*.5; if(mo[i]>0) g+=`<rect x="${x}" y="${H-B-mo[i]*sc}" width="${w}" height="${mo[i]*sc}" rx="3" fill="var(--tari)"/>`; g+=`<text x="${x+w/2}" y="${H-5}" text-anchor="middle">${W<420?MSS[i][0]:MSS[i]}</text>`; }
-    el.innerHTML=`<svg role="img" aria-label="Spesa TARI mensile">${g}</svg>`; };
+    for(let i=0;i<12;i++){ const x=L+i*bw+bw*.25,w=bw*.5; if(mo[i]>0) g+=`<rect x="${x}" y="${H-B-mo[i]*sc}" width="${w}" height="${mo[i]*sc}" rx="3" fill="${T[k].c}"/>`; g+=`<text x="${x+w/2}" y="${H-5}" text-anchor="middle">${W<420?MSS[i][0]:MSS[i]}</text>`; }
+    el.innerHTML=`<svg role="img" aria-label="Spesa ${T[k].n} mensile">${g}</svg>`; };
   draw(); el._ro?.disconnect(); el._ro=new ResizeObserver(draw); el._ro.observe(el); }
 function renderArchivio(){
   $('#aChips').innerHTML = [['all','Tutte']].concat(KEYS.map(k=>[k,T[k].n])).map(([k,n])=>`<button type="button" class="chip" data-a="${k}" aria-pressed="${aType===k}">${k!=='all'?`<i class="dot" style="background:${T[k].c}"></i>`:''}${n}</button>`).join('');
@@ -413,7 +415,7 @@ function openBill(id){
     <div class="card dl" style="margin-bottom:12px">
       <div><span>Periodo</span>${esc(fd(b.dal))} – ${esc(fd(b.al))}</div>
       <div><span>Scadenza</span>${esc(fd(b.scadenza))}</div>
-      ${b.tipo!=='tari'?`<div><span>Consumo</span>${b.consumo?esc(num(b.consumo,2)+' '+(b.unita||t.u)):'—'}</div><div><span>Costo per unità</span>${u?esc(u.toFixed(3).replace('.',',')+' €/'+(b.unita||t.u)):'—'}</div><div><span>Lettura</span>${esc(b.lettura==='stimata'?'Stimata':b.lettura==='reale'?'Reale':'—')}</div>`:''}
+      ${!noCons(b.tipo)?`<div><span>Consumo</span>${b.consumo?esc(num(b.consumo,2)+' '+(b.unita||t.u)):'—'}</div><div><span>Costo per unità</span>${u?esc(u.toFixed(3).replace('.',',')+' €/'+(b.unita||t.u)):'—'}</div><div><span>Lettura</span>${esc(b.lettura==='stimata'?'Stimata':b.lettura==='reale'?'Reale':'—')}</div>`:''}
       <div><span>Fornitura</span>${esc(b.fornitura||'—')}</div>
       ${b.note?`<div style="grid-column:1/-1"><span>Note</span>${esc(b.note)}</div>`:''}
     </div>
