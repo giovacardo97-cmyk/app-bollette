@@ -101,6 +101,17 @@ form.f label.chk input{width:22px;height:22px}
 input[type=search]{height:44px;border-radius:22px;border:0;background:var(--card);padding:0 18px;font-size:16px;width:100%}
 .sel{height:38px;border-radius:19px;border:0;background:var(--card);padding:0 14px;font-size:13px;font-weight:600}
 @media(prefers-reduced-motion:no-preference){.fig rect.b{transition:opacity .2s}}
+
+#pin{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px}
+#pin[hidden]{display:none}
+#pin img{width:72px;height:72px;border-radius:22px;background:var(--card);padding:8px}
+#pin h2{margin:0;font-size:20px}
+.dots{display:flex;gap:14px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);display:block}.dots i.f{background:var(--ink)}
+.dots.err{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.pad button{height:72px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font:600 24px/1 inherit;font-family:inherit;cursor:pointer}
+.pad button:active{background:var(--ghost)}.pad .ghost{background:transparent;font-size:15px}
+#pinMsg{min-height:20px;color:var(--mut);font-size:14px;margin:0}
 </style>
 </head>
 <body>
@@ -181,6 +192,15 @@ input[type=search]{height:44px;border-radius:22px;border:0;background:var(--card
 </div>
 </div>
 
+<div id="pin" role="dialog" aria-modal="true" aria-labelledby="pinT">
+  <img src="logo.webp" alt="">
+  <h2 id="pinT">Inserisci il PIN</h2>
+  <div class="dots" id="pinDots" aria-live="polite"><i></i><i></i><i></i><i></i></div>
+  <p id="pinMsg"></p>
+  <div class="pad" id="pinPad">
+    <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><span></span><button>0</button><button class="ghost" data-del aria-label="Cancella">⌫</button>
+  </div>
+</div>
 <script src="config.js"></script>
 <script>
 {
@@ -417,8 +437,28 @@ async function load(){
     const d = new Date(data.aggiornato||Date.now()); status(''); $('#upd').textContent = 'Aggiornato alle ' + d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   }catch(err){ status('Non riesco a leggere il foglio adesso. Mostro gli ultimi dati scaricati.'); }
 }
-try{ const c = JSON.parse(store.get('cache')||'null'); if(c?.bollette) setBills(c.bollette); }catch(e){}
-route(); load();
+function start(){
+  try{ const c = JSON.parse(store.get('cache')||'null'); if(c?.bollette) setBills(c.bollette); }catch(e){}
+  route(); load();
+}
+/* ---------- PIN: senza il PIN giusto non si vede nulla (ricordato su questo telefono) ---------- */
+const PIN_HASH = window.APP_CONFIG?.pin || '';
+async function hashPin(p){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(DEFAULT_KEY + ':' + p)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+if(!PIN_HASH || store.get('pinok') === PIN_HASH){ $('#pin').hidden = true; start(); }
+else {
+  let typed = '', tries = 0, lockedUntil = 0;
+  const dots = () => $('#pinDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f', i < typed.length));
+  $('#pinPad').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(Date.now() < lockedUntil){ $('#pinMsg').textContent = 'Troppi tentativi, riprova tra poco.'; return; }
+    if(b.hasAttribute('data-del')) typed = typed.slice(0,-1); else if(typed.length < 4) typed += b.textContent;
+    dots(); if(typed.length < 4) return;
+    if(await hashPin(typed) === PIN_HASH){ store.set('pinok', PIN_HASH); $('#pin').hidden = true; start(); return; }
+    tries++; typed = ''; const d = $('#pinDots'); d.classList.remove('err'); void d.offsetWidth; d.classList.add('err'); dots();
+    if(tries >= 5){ lockedUntil = Date.now() + 30000; tries = 0; $('#pinMsg').textContent = 'Troppi tentativi, riprova tra 30 secondi.'; }
+    else $('#pinMsg').textContent = 'PIN sbagliato';
+  });
+}
 }
 </script>
 </body>

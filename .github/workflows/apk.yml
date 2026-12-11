@@ -17,9 +17,13 @@ jobs:
       - name: Keystore
         run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > $RUNNER_TEMP/casa.keystore
       - name: Configurazione
-        env: { APP_URL: '${{ secrets.APP_URL }}', APP_KEY: '${{ secrets.APP_KEY }}' }
+        env:
+          APP_URL: '${{ secrets.APP_URL }}'
+          APP_KEY: '${{ secrets.APP_KEY }}'
+          # SHA-256 di "APP_KEY:PIN": il PIN non è scritto da nessuna parte
+          PIN_HASH: 34c2aab8a6c93b8fac6d53e8e22270d238a480427a942433963a54338c3e6b4b
         run: |
-          printf 'window.APP_CONFIG = { url: "%s", key: "%s" };\n' "$APP_URL" "$APP_KEY" > app/src/main/assets/config.js
+          printf 'window.APP_CONFIG = { url: "%s", key: "%s", pin: "%s" };\n' "$APP_URL" "$APP_KEY" "$PIN_HASH" > app/src/main/assets/config.js
       - name: Build
         env:
           VERSION_CODE: '${{ github.run_number }}'
