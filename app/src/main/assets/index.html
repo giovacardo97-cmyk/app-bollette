@@ -301,14 +301,20 @@ function drawStack(el, y){
 }
 function niceStep(max){ const r = max/4, p = 10**Math.floor(Math.log10(r)); return [1,2,2.5,5,10].map(x=>x*p).find(x=>x>=r); }
 function drawCons(el, y, k){
-  const cur = monthly(y,k).c, prev = monthly(y-1,k).c; const max = Math.max(1,...cur,...prev);
-  const draw = () => { const W = el.clientWidth, H = el.clientHeight, L = 34, B = 22, top = 16, bw = (W-L)/12, sc = (H-B-top)/max, step = niceStep(max); let g='';
+  const mo = monthly(y,k), cur = mo.c, eu = mo.m[k], prev = monthly(y-1,k).c; const max = Math.max(1,...cur,...prev);
+  const key = y+'-'+k; if(el._key !== key){ el._key = key; el._sel = null; }
+  const draw = () => { const W = el.clientWidth, H = el.clientHeight, L = 34, B = 22, top = 16, bw = (W-L)/12, sc = (H-B-top)/max, step = niceStep(max); let g=''; const sel = el._sel;
     for(let v=0; v<=max; v+=step){ const yy=H-B-v*sc; g+=`<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-6}" y="${yy+4}" text-anchor="end">${num(v,1)}</text>`; }
-    for(let i=0;i<12;i++){ const x=L+i*bw, w=bw*.3;
-      if(prev[i]>0) g+=`<rect x="${x+bw*.17}" y="${H-B-prev[i]*sc}" width="${w}" height="${prev[i]*sc}" rx="3" fill="var(--ghost)"/>`;
-      if(cur[i]>0){ g+=`<rect x="${x+bw*.5}" y="${H-B-cur[i]*sc}" width="${w}" height="${cur[i]*sc}" rx="3" fill="${T[k].c}"/>`; if(W>560) g+=`<text x="${x+bw*.5+w/2}" y="${H-B-cur[i]*sc-5}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${num(cur[i])}</text>`; }
-      g+=`<text x="${x+bw/2}" y="${H-5}" text-anchor="middle">${W<420?MSS[i][0]:MSS[i]}</text>`; }
+    for(let i=0;i<12;i++){ const x=L+i*bw, w=bw*.3, on = sel===null || sel===i;
+      if(prev[i]>0) g+=`<rect x="${x+bw*.17}" y="${H-B-prev[i]*sc}" width="${w}" height="${prev[i]*sc}" rx="3" fill="var(--ghost)" opacity="${on?1:.4}"/>`;
+      if(cur[i]>0){ g+=`<rect x="${x+bw*.5}" y="${H-B-cur[i]*sc}" width="${w}" height="${cur[i]*sc}" rx="3" fill="${T[k].c}" opacity="${on?1:.35}"/>`; if(W>560 && sel===null) g+=`<text x="${x+bw*.5+w/2}" y="${H-B-cur[i]*sc-5}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${num(cur[i])}</text>`; }
+      g+=`<text x="${x+bw/2}" y="${H-5}" text-anchor="middle" style="${sel===i?'fill:var(--ink);font-weight:700':''}">${W<420?MSS[i][0]:MSS[i]}</text>`;
+      g+=`<rect class="hit" data-cm="${i}" x="${x}" y="0" width="${bw}" height="${H}" fill="transparent" style="cursor:pointer"/>`; }
+    if(sel!==null){ const i = sel, bx = L+i*bw+bw*.65, l1 = eur(eu[i]), l2 = num(cur[i],1)+' '+T[k].u + (prev[i]>0 ? '  ('+num(prev[i],1)+' nel '+(y-1)+')' : '');
+      const tw = Math.max(l1.length*9+20, l2.length*6.6+20), th = 44; let tx = Math.min(Math.max(bx-tw/2, L), W-tw-2); const ty = Math.max(2, H-B-cur[i]*sc-th-8);
+      g+=`<g pointer-events="none"><rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="10" fill="var(--ink)"/><text x="${tx+tw/2}" y="${ty+19}" text-anchor="middle" style="fill:var(--bg);font-weight:700;font-size:15px">${l1}</text><text x="${tx+tw/2}" y="${ty+35}" text-anchor="middle" style="fill:var(--bg);opacity:.85;font-size:12px">${esc(l2)}</text></g>`; }
     el.innerHTML=`<svg role="img" aria-label="Consumi mensili ${y} e ${y-1}">${g}</svg>`; };
+  el.onclick = e => { const t = e.target.closest?.('[data-cm]')?.dataset.cm; if(t===undefined) return; const i = +t; el._sel = (el._sel===i || (cur[i]<=0 && eu[i]<=0)) ? null : i; draw(); };
   draw(); el._ro?.disconnect(); el._ro=new ResizeObserver(draw); el._ro.observe(el);
   return {cur,prev};
 }
@@ -371,7 +377,7 @@ function renderGrafici(){
   $('#gT1').textContent = noCons(gType) ? 'Spesa mensile '+t.n : 'Consumi mensili ('+t.u+')';
   if(noCons(gType)){ drawStackSingle($('#figCons'), year, gType); $('#legCons').innerHTML=''; $('#gS1').textContent='Rate divise sui mesi di competenza'; }
   else { const r = drawCons($('#figCons'), year, gType); const pc = r.prev.reduce((a,b)=>a+b,0);
-    $('#gS1').textContent = pc>0 ? `${year-1}: ${num(pc,1)} ${t.u}` : 'Consumo diviso sui mesi in base ai giorni del periodo';
+    $('#gS1').textContent = (pc>0 ? `${year-1}: ${num(pc,1)} ${t.u}. ` : '') + 'Tocca una barra per vedere euro e consumo del mese';
     $('#legCons').innerHTML = `<span><i class="dot" style="background:${t.c}"></i>${year}</span><span><i class="dot" style="background:var(--ghost)"></i>${year-1}</span>`; }
   $('#figUnit').parentElement.style.display = noCons(gType) ? 'none' : '';
   if(!noCons(gType)){ drawUnit($('#figUnit'), list, gType); $('#gS2').textContent = 'Importo totale diviso per il consumo, in €/'+t.u+', bolletta per bolletta'; }
