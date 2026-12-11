@@ -124,6 +124,25 @@ nav.pill a,nav.pill button{opacity:.78;transition:background .2s,opacity .2s}
 nav.pill [aria-current=page]{opacity:1;box-shadow:0 0 0 2px var(--navBg),0 0 0 4px var(--luce)}
 nav.pill .up-btn{opacity:1}
 body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;pointer-events:none;z-index:4;background:linear-gradient(to bottom,transparent,var(--bg) 70%)}
+
+/* novità della versione (una volta sola) e avviso di aggiornamento */
+#novita,#nuovaVer{position:fixed;inset:0;z-index:60;background:rgba(10,11,14,.55);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
+#novita.open,#nuovaVer.open{opacity:1;pointer-events:auto}
+.nbox{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:var(--bg);border-radius:32px 32px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(60px);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.open .nbox{transform:none}
+@media(min-width:760px){#novita,#nuovaVer{align-items:center}.nbox{border-radius:32px}}
+.nbox .nk{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--mut)}
+.nbox h2{font-size:28px;font-weight:800;margin:2px 0 16px;letter-spacing:-.5px}
+.nbox h2 em{font-style:normal;color:var(--luce)}
+.nv{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid light-dark(transparent,var(--line));border-radius:22px;padding:12px 14px;margin-bottom:8px;opacity:0}
+#novita.open .nv{animation:nvIn .5s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:calc(var(--k) * 70ms + 200ms)}
+@keyframes nvIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.nd{width:32px;height:32px;flex:none;border-radius:50%;background:var(--luce);color:#16181D;display:grid;place-items:center;font-weight:800;font-size:14px}
+.nv b{display:block;font-size:15px;font-weight:800}
+.nv p{margin:2px 0 0;font-size:13.5px;line-height:1.4;color:var(--mut)}
+.nok{display:block;width:100%;margin-top:12px;background:var(--luce);color:#16181D;border:0;border-radius:30px;padding:15px;font-family:inherit;font-weight:800;font-size:16px;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
+.nlater{display:block;width:100%;margin-top:8px;background:transparent;color:var(--mut);border:0;padding:10px;font-family:inherit;font-weight:600;cursor:pointer}
+.nbox .lg{width:64px;height:64px;border-radius:20px;background:var(--card);padding:8px;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -188,6 +207,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 <div class="overlay" id="setOv" role="dialog" aria-modal="true" aria-labelledby="setT">
 <div class="sheet">
 <div class="row" style="margin-bottom:14px"><h2 id="setT">Collegamento al foglio</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
+<p class="sub" style="margin-top:0">Versione dell'app: <b>1.7</b> · <a href="#" id="showNov">vedi le novità</a></p>
 <p class="sub" style="margin-top:0">L'app legge le bollette dal foglio Google "Bollette di casa". Il foglio fa fede: per aggiungere o correggere una bolletta si modifica il foglio, poi qui si tocca Aggiorna.</p>
 <form class="f" id="setForm" novalidate>
 <label class="full">Indirizzo dello script<input id="setUrl" name="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
@@ -425,6 +445,7 @@ $('#setForm').onsubmit = e => { e.preventDefault(); const u = $('#setUrl').value
   if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){ $('#setMsg').textContent = 'L\'indirizzo deve iniziare con https://script.google.com/'; return; }
   store.set('url', u); store.set('key', k); $('#setOv').classList.remove('on'); load(); };
 $('#refresh').onclick = () => load();
+$('#showNov').onclick = e => { e.preventDefault(); $('#setOv').classList.remove('on'); showNovita(true); };
 
 /* ---------- viewer ---------- */
 function openBill(id){
@@ -457,8 +478,46 @@ async function load(){
     clearTimeout(tm); const data = await res.json();
     if(data.errore){ status('Il foglio ha risposto: ' + data.errore + '. Controlla la chiave nell\'ingranaggio.'); return; }
     setBills(data.bollette); store.set('cache', JSON.stringify(data));
+    checkUpdate(data.app);
     const d = new Date(data.aggiornato||Date.now()); status(''); $('#upd').textContent = 'Aggiornato alle ' + d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   }catch(err){ status('Non riesco a leggere il foglio adesso. Mostro gli ultimi dati scaricati.'); }
+}
+
+/* ---------- novità della versione: mostrate una volta sola ---------- */
+const APP_VERSION = '1.7';
+const NOVITA = { ver: APP_VERSION, voci: [
+  ['Tema chiaro o scuro', 'Tocca il fico in alto a sinistra per cambiare tema. La scelta resta salvata.'],
+  ['Spese extra', 'Nuovo tipo viola per le spese una tantum, come pulizia caldaia o idraulico.'],
+  ['Tocca una barra', 'Nei grafici, toccando la barra di un mese vedi subito euro e consumo.'],
+  ['Più contrasto', 'Filtri selezionati e barra in basso si vedono bene anche al buio.'],
+  ['PIN a ogni apertura', 'Il PIN viene chiesto quando apri l\'app e dopo un minuto in background.'],
+  ['Aggiornamenti automatici', 'Quando esce una nuova versione, l\'app te lo dice e la scarichi con un tocco.']
+]};
+function showNovita(force){
+  let seen = null; try{ seen = localStorage.getItem('novita'); }catch(e){}
+  if(!force && seen === NOVITA.ver) return;
+  if(document.getElementById('nuovaVer')?.classList.contains('open')) return;
+  let el = document.getElementById('novita'); if(!el){ el = document.createElement('div'); el.id = 'novita'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el); }
+  el.innerHTML = `<div class="nbox"><div class="nk">NOVITÀ</div><h2>Versione <em>${esc(NOVITA.ver)}</em></h2>
+    <div>${NOVITA.voci.map(([t,d],i)=>`<div class="nv" style="--k:${i}"><span class="nd">${i+1}</span><div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join('')}</div>
+    <button type="button" class="nok">Ok, andiamo!</button></div>`;
+  const close = () => { el.classList.remove('open'); try{ localStorage.setItem('novita', NOVITA.ver); }catch(e){} };
+  el.querySelector('.nok').onclick = close; el.onclick = e => { if(e.target === el) close(); };
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('open')));
+}
+function verCmp(a,b){ a=String(a).trim().split(/[.,]/).map(n=>parseInt(n)||0); b=String(b).trim().split(/[.,]/).map(n=>parseInt(n)||0);
+  for(let i=0;i<Math.max(a.length,b.length);i++){ const d=(a[i]||0)-(b[i]||0); if(d) return d>0?1:-1; } return 0; }
+let updSkipped = false;
+function checkUpdate(app){
+  if(updSkipped || !app || !app.versione || !/^https:\/\//.test(app.link||'') || verCmp(app.versione, APP_VERSION) <= 0) return;
+  let el = document.getElementById('nuovaVer'); if(!el){ el = document.createElement('div'); el.id = 'nuovaVer'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el); }
+  el.innerHTML = `<div class="nbox"><img class="lg" src="logo.webp" alt=""><div class="nk">AGGIORNAMENTO</div><h2>È uscita la versione <em>${esc(app.versione)}</em></h2>
+    <p class="sub" style="margin-top:-6px">${esc(app.note || 'Scarica la nuova versione e installala sopra questa: bollette e PIN restano come sono.')}</p>
+    <a class="nok" href="${esc(app.link)}" target="_blank" rel="noopener">Scarica l'aggiornamento</a>
+    <button type="button" class="nlater">Più tardi</button>
+    <p class="sub" style="text-align:center;margin:6px 0 0">Hai la versione ${esc(APP_VERSION)}. Dopo il download apri il file .apk e tocca «Aggiorna».</p></div>`;
+  el.querySelector('.nlater').onclick = () => { updSkipped = true; el.classList.remove('open'); };
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('open')));
 }
 function start(){
   try{ const c = JSON.parse(store.get('cache')||'null'); if(c?.bollette) setBills(c.bollette); }catch(e){}
@@ -470,7 +529,7 @@ async function hashPin(p){ const b = await crypto.subtle.digest('SHA-256', new T
 let started = false, typed = '', tries = 0, lockedUntil = 0, hiddenAt = 0;
 const dots = () => $('#pinDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f', i < typed.length));
 function lock(){ typed = ''; dots(); $('#pinMsg').textContent = ''; document.querySelectorAll('.overlay.on').forEach(o=>o.classList.remove('on')); $('#pin').hidden = false; }
-function unlock(){ $('#pin').hidden = true; if(!started){ started = true; start(); } }
+function unlock(){ $('#pin').hidden = true; if(!started){ started = true; start(); setTimeout(()=>showNovita(false), 700); } }
 if(!PIN_HASH) unlock();
 else {
   lock();

@@ -42,7 +42,22 @@ function doGet(e) {
       pdf: link
     };
   }).filter(b => b.tipo && (b.importo || b.dal));
-  return json_({ aggiornato: new Date().toISOString(), bollette: bollette });
+  return json_({ aggiornato: new Date().toISOString(), bollette: bollette, app: app_() });
+}
+
+// Tab "App": in colonna A "Versione", "Link", "Note"; in colonna B i valori.
+// Quando c'è una versione più nuova di quella installata, l'app propone di scaricarla.
+function app_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('App');
+  if (!sh) return null;
+  const out = {};
+  sh.getDataRange().getValues().forEach(r => {
+    const k = String(r[0] || '').trim().toLowerCase();
+    if (k.startsWith('versione')) out.versione = String(r[1] || '').trim();
+    else if (k.startsWith('link')) out.link = String(r[1] || '').trim();
+    else if (k.startsWith('note') || k.startsWith('novit')) out.note = String(r[1] || '').trim();
+  });
+  return out;
 }
 
 function json_(o) {
