@@ -251,10 +251,11 @@ const today = new Date(); today.setHours(0,0,0,0);
 $('#logo').innerHTML = '<img src="logo.webp" alt="">';
 // Tema chiaro/scuro: si cambia toccando il fico, la scelta resta salvata
 const THEME_KEY = 'tema';
-function readTheme(){ try{ return localStorage.getItem(THEME_KEY); }catch(e){ return null; } }
-function currentDark(){ const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+let chosenTheme = null;
+function readTheme(){ try{ return localStorage.getItem(THEME_KEY) || chosenTheme; }catch(e){ return chosenTheme; } }
+function currentDark(){ const t = chosenTheme || document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
 function applyTheme(t){
-  if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+  if (t === 'dark' || t === 'light'){ chosenTheme = t; const r = document.documentElement; if (r.dataset.theme !== t) r.dataset.theme = t; if (r.style.getPropertyValue('color-scheme') !== t) r.style.setProperty('color-scheme', t, 'important'); }
   const dark = currentDark(), lg = $('#logo');
   lg.setAttribute('aria-label', dark ? 'Passa al tema chiaro' : 'Passa al tema scuro');
   lg.title = lg.getAttribute('aria-label');
@@ -269,6 +270,8 @@ function toggleTheme(){
   applyTheme(t);
 }
 $('#logo').addEventListener('click', toggleTheme);
+// se la pagina che ci ospita reimposta il suo tema, rimettiamo quello scelto col fico
+new MutationObserver(() => { if (chosenTheme) applyTheme(chosenTheme); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme','style','class'] });
 $('#logo').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTheme(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (!readTheme()) applyTheme(null); });
 
