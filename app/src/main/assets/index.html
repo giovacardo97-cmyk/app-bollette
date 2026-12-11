@@ -443,22 +443,29 @@ function start(){
   try{ const c = JSON.parse(store.get('cache')||'null'); if(c?.bollette) setBills(c.bollette); }catch(e){}
   route(); load();
 }
-/* ---------- PIN: senza il PIN giusto non si vede nulla (ricordato su questo telefono) ---------- */
+/* ---------- PIN: chiesto a ogni apertura e dopo 1 minuto in background ---------- */
 const PIN_HASH = window.APP_CONFIG?.pin || '';
 async function hashPin(p){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(DEFAULT_KEY + ':' + p)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
-if(!PIN_HASH || store.get('pinok') === PIN_HASH){ $('#pin').hidden = true; start(); }
+let started = false, typed = '', tries = 0, lockedUntil = 0, hiddenAt = 0;
+const dots = () => $('#pinDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f', i < typed.length));
+function lock(){ typed = ''; dots(); $('#pinMsg').textContent = ''; document.querySelectorAll('.overlay.on').forEach(o=>o.classList.remove('on')); $('#pin').hidden = false; }
+function unlock(){ $('#pin').hidden = true; if(!started){ started = true; start(); } }
+if(!PIN_HASH) unlock();
 else {
-  let typed = '', tries = 0, lockedUntil = 0;
-  const dots = () => $('#pinDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f', i < typed.length));
+  lock();
   $('#pinPad').addEventListener('click', async e => {
     const b = e.target.closest('button'); if(!b) return;
     if(Date.now() < lockedUntil){ $('#pinMsg').textContent = 'Troppi tentativi, riprova tra poco.'; return; }
     if(b.hasAttribute('data-del')) typed = typed.slice(0,-1); else if(typed.length < 4) typed += b.textContent;
     dots(); if(typed.length < 4) return;
-    if(await hashPin(typed) === PIN_HASH){ store.set('pinok', PIN_HASH); $('#pin').hidden = true; start(); return; }
+    if(await hashPin(typed) === PIN_HASH){ tries = 0; unlock(); return; }
     tries++; typed = ''; const d = $('#pinDots'); d.classList.remove('err'); void d.offsetWidth; d.classList.add('err'); dots();
     if(tries >= 5){ lockedUntil = Date.now() + 30000; tries = 0; $('#pinMsg').textContent = 'Troppi tentativi, riprova tra 30 secondi.'; }
     else $('#pinMsg').textContent = 'PIN sbagliato';
+  });
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden) hiddenAt = Date.now();
+    else if(hiddenAt && Date.now() - hiddenAt > 60000) lock();
   });
 }
 }

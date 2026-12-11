@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         web.evaluateJavascript("(function(){var o=document.querySelector('.overlay.on');if(o){o.classList.remove('on');return 1}if(location.hash&&location.hash!=='#home'){location.hash='home';return 1}return 0})()",
-            v -> { if (!"1".equals(v)) MainActivity.super.onBackPressed(); });
+            v -> { if (!"1".equals(v)) finish(); });
     }
 
     private void applicaBarre(boolean scuro) {
