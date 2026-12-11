@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'it.casa.bollette'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'it.casa.bollette'
+        minSdk 24
+        targetSdk 34
+        versionCode (System.getenv('VERSION_CODE') ? System.getenv('VERSION_CODE').toInteger() : 1)
+        versionName '1.0'
+    }
+    signingConfigs {
+        casa {
+            storeFile file(System.getenv('KEYSTORE_FILE') ?: 'casa.keystore')
+            storePassword System.getenv('KEYSTORE_PASS') ?: ''
+            keyAlias 'casa'
+            keyPassword System.getenv('KEYSTORE_PASS') ?: ''
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.casa }
+        debug { signingConfig signingConfigs.casa }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
