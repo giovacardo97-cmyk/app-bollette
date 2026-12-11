@@ -112,6 +112,18 @@ input[type=search]{height:44px;border-radius:22px;border:0;background:var(--card
 .pad button{height:72px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font:600 24px/1 inherit;font-family:inherit;cursor:pointer}
 .pad button:active{background:var(--ghost)}.pad .ghost{background:transparent;font-size:15px}
 #pinMsg{min-height:20px;color:var(--mut);font-size:14px;margin:0}
+
+/* contrasto: selezioni e barra in basso ben visibili anche al buio */
+:root{--navBg:light-dark(#16181D,#2C2F38);--navLine:light-dark(transparent,rgba(255,255,255,.14))}
+.chip,.sel{border:1px solid light-dark(transparent,var(--line))}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.chip[aria-pressed=true]::after{content:'';width:6px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);margin-left:2px}
+.chip[aria-pressed=true] .dot{box-shadow:0 0 0 2px var(--bg)}
+nav.pill{background:var(--navBg);border:1px solid var(--navLine);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 6px light-dark(rgba(242,243,245,.6),rgba(14,15,18,.6))}
+nav.pill a,nav.pill button{opacity:.78;transition:background .2s,opacity .2s}
+nav.pill [aria-current=page]{opacity:1;box-shadow:0 0 0 2px var(--navBg),0 0 0 4px var(--luce)}
+nav.pill .up-btn{opacity:1}
+body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;pointer-events:none;z-index:4;background:linear-gradient(to bottom,transparent,var(--bg) 70%)}
 </style>
 </head>
 <body>
