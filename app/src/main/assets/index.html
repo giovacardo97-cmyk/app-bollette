@@ -143,6 +143,12 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 .nok{display:block;width:100%;margin-top:12px;background:var(--luce);color:#16181D;border:0;border-radius:30px;padding:15px;font-family:inherit;font-weight:800;font-size:16px;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
 .nlater{display:block;width:100%;margin-top:8px;background:transparent;color:var(--mut);border:0;padding:10px;font-family:inherit;font-weight:600;cursor:pointer}
 .nbox .lg{width:64px;height:64px;border-radius:20px;background:var(--card);padding:8px;margin-bottom:10px}
+
+.paybox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.paybox .payrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.paybox .payrow[hidden]{display:none}
+.paybox input[type=date]{height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px;margin-left:6px;font:inherit;font-weight:600;color:inherit}
+.paybox.done .ok{font-weight:700;color:light-dark(#2F6B34,#9FD3A2)}
 </style>
 </head>
 <body>
@@ -207,7 +213,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 <div class="overlay" id="setOv" role="dialog" aria-modal="true" aria-labelledby="setT">
 <div class="sheet">
 <div class="row" style="margin-bottom:14px"><h2 id="setT">Collegamento al foglio</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
-<p class="sub" style="margin-top:0">Versione dell'app: <b>1.7</b> · <a href="#" id="showNov">vedi le novità</a></p>
+<p class="sub" style="margin-top:0">Versione dell'app: <b>1.8</b> · <a href="#" id="showNov">vedi le novità</a></p>
 <p class="sub" style="margin-top:0">L'app legge le bollette dal foglio Google "Bollette di casa". Il foglio fa fede: per aggiungere o correggere una bolletta si modifica il foglio, poi qui si tocca Aggiorna.</p>
 <form class="f" id="setForm" novalidate>
 <label class="full">Indirizzo dello script<input id="setUrl" name="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
@@ -448,12 +454,30 @@ $('#refresh').onclick = () => load();
 $('#showNov').onclick = e => { e.preventDefault(); $('#setOv').classList.remove('on'); showNovita(true); };
 
 /* ---------- viewer ---------- */
+
+/* ---------- segna pagata con la data (di default oggi) ---------- */
+function payBoxHtml(b){
+  return b.pagata
+    ? `<div class="paybox done"><span class="ok">✓ Pagata${b.pagataIl?' il '+esc(fd(b.pagataIl)):''}</span><button class="btn ghost" type="button" id="payUndo">Annulla pagamento</button><span class="sub" id="payMsg"></span></div>`
+    : `<form class="paybox" id="payForm" novalidate><button class="btn" type="button" id="payBtn">Pagata</button><span class="payrow" hidden><label>Pagata il<input type="date" id="payDate"></label><button class="btn" type="submit" id="payOk">Conferma</button></span><span class="sub" id="payMsg"></span></form>`;
+}
+function wirePay(save){
+  const f = $('#payForm');
+  if(f){
+    $('#payBtn').onclick = () => { $('#payBtn').style.display = 'none'; f.querySelector('.payrow').hidden = false; $('#payDate').value = iso(new Date()); $('#payOk').focus(); };
+    $('#payDate').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); f.requestSubmit(); } });
+    f.onsubmit = async e => { e.preventDefault(); const v = $('#payDate').value || iso(new Date()); $('#payOk').disabled = true; $('#payMsg').textContent = 'Salvo…';
+      try{ await save(true, v); }catch(err){ $('#payOk').disabled = false; $('#payMsg').textContent = err.message || 'Non riesco a salvare, riprova.'; } };
+  }
+  const u = $('#payUndo');
+  if(u) u.onclick = async () => { u.disabled = true; $('#payMsg').textContent = 'Salvo…'; try{ await save(false, ''); }catch(err){ u.disabled = false; $('#payMsg').textContent = err.message || 'Non riesco a salvare, riprova.'; } };
+}
 function openBill(id){
   const b = bills.find(x=>x.id===id); if(!b) return; const t = T[b.tipo]||T.luce;
   $('#vwS').textContent = t.n + (b.fornitore ? ' · ' + b.fornitore : ''); $('#vwT').textContent = periodLbl(b);
   const u = unit(b); const pdf = /^https:\/\//.test(b.pdf||'') ? b.pdf : '';
   $('#vwBody').innerHTML = `
-    <div class="card" style="background:${t.p};color:${t.t};margin-bottom:12px"><div class="sub" style="color:inherit">Importo</div><div class="big" style="color:var(--ink)">${eur(b.importo)}</div><div style="font-size:13px;font-weight:600">${b.pagata?'Pagata':'Da pagare entro il '+esc(fd(b.scadenza))}</div></div>
+    <div class="card" style="background:${t.p};color:${t.t};margin-bottom:12px"><div class="sub" style="color:inherit">Importo</div><div class="big" style="color:var(--ink)">${eur(b.importo)}</div><div style="font-size:13px;font-weight:600">${b.pagata?'Pagata'+(b.pagataIl?' il '+esc(fd(b.pagataIl)):''):'Da pagare entro il '+esc(fd(b.scadenza))}</div></div>
     <div class="card dl" style="margin-bottom:12px">
       <div><span>Periodo</span>${esc(fd(b.dal))} – ${esc(fd(b.al))}</div>
       <div><span>Scadenza</span>${esc(fd(b.scadenza))}</div>
@@ -461,9 +485,19 @@ function openBill(id){
       <div><span>Fornitura</span>${esc(b.fornitura||'—')}</div>
       ${b.note?`<div style="grid-column:1/-1"><span>Note</span>${esc(b.note)}</div>`:''}
     </div>
+    ${payBoxHtml(b)}
     ${pdf?`<a class="btn" href="${esc(pdf)}" target="_blank" rel="noopener">Apri il PDF della bolletta</a>`:'<div class="note">Nessun PDF collegato nel foglio.</div>'}
     <p class="sub">Per correggere questa bolletta modifica la sua riga nel foglio, poi tocca Aggiorna.</p>`;
   $('#vwOv').classList.add('on');
+  wirePay(async (paid, date) => {
+    const c = cfg(); if(!c.url) throw new Error('Collega prima il foglio dall\'ingranaggio.');
+    const url = c.url + (c.url.includes('?')?'&':'?') + 'k=' + encodeURIComponent(c.key) + '&azione=' + (paid?'paga':'annulla') + '&id=' + encodeURIComponent(b.id) + '&data=' + encodeURIComponent(date);
+    let j; try{ const r = await fetch(url, { redirect:'follow' }); j = await r.json(); }catch(e){ throw new Error('Non riesco a raggiungere il foglio. Controlla la connessione.'); }
+    if(!j || j.ok !== true) throw new Error(j && j.errore ? 'Il foglio ha risposto: ' + j.errore : 'Il foglio non sa ancora segnare i pagamenti: aggiorna lo script (Code.gs) e rifai il deployment.');
+    b.pagata = paid; b.pagataIl = date;
+    try{ const cache = JSON.parse(store.get('cache')||'null'); const x = cache?.bollette?.find(v=>v.id===b.id); if(x){ x.pagata = paid; x.pagataIl = date; store.set('cache', JSON.stringify(cache)); } }catch(e){}
+    render(); openBill(b.id);
+  });
 }
 
 /* ---------- load from the sheet ---------- */
@@ -484,8 +518,9 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.7';
+const APP_VERSION = '1.8';
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Segna quando hai pagato', 'Apri una bolletta e tocca «Pagata»: la data è già quella di oggi, confermi e basta. Se serve, cambi la data prima.'],
   ['Tema chiaro o scuro', 'Tocca il fico in alto a sinistra per cambiare tema. La scelta resta salvata.'],
   ['Spese extra', 'Nuovo tipo viola per le spese una tantum, come pulizia caldaia o idraulico.'],
   ['Tocca una barra', 'Nei grafici, toccando la barra di un mese vedi subito euro e consumo.'],

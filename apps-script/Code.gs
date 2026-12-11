@@ -10,6 +10,9 @@ function doGet(e) {
   if (!e || !e.parameter || e.parameter.k !== CHIAVE) {
     return json_({ errore: 'Chiave non valida' });
   }
+  if (e.parameter.azione === 'paga' || e.parameter.azione === 'annulla') {
+    return json_(paga_(e.parameter));
+  }
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Bollette');
   const values = sh.getDataRange().getValues();
   const rich = sh.getDataRange().getRichTextValues();
@@ -34,6 +37,7 @@ function doGet(e) {
       importo: Number(r[col('Importo (€)')]) || 0,
       scadenza: iso(r[col('Scadenza')]),
       pagata: r[col('Pagata')] === true,
+      pagataIl: col('Pagata il') >= 0 ? iso(r[col('Pagata il')]) : '',
       consumo: r[col('Consumo')] === '' ? null : Number(r[col('Consumo')]),
       unita: String(r[col('Unità')] || ''),
       lettura: String(r[col('Lettura')] || '').toLowerCase(),
@@ -62,4 +66,35 @@ function app_() {
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Segna una bolletta come pagata (con la data) o la rimette da pagare.
+// Unica scrittura che l'app può fare: tocca solo le colonne "Pagata" e "Pagata il".
+function paga_(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Bollette');
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const cId = head.indexOf('ID') + 1, cPag = head.indexOf('Pagata') + 1;
+    let cData = head.indexOf('Pagata il') + 1;
+    if (!cId || !cPag) return { errore: 'Colonne ID o Pagata non trovate' };
+    if (!cData) { cData = head.length + 1; sh.getRange(1, cData).setValue('Pagata il'); }
+    const ids = sh.getRange(2, cId, Math.max(sh.getLastRow() - 1, 1), 1).getValues().map(r => String(r[0]));
+    const i = ids.indexOf(String(p.id || ''));
+    if (i < 0) return { errore: 'Bolletta non trovata nel foglio' };
+    const row = i + 2;
+    if (p.azione === 'paga') {
+      const m = String(p.data || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date();
+      sh.getRange(row, cPag).setValue(true);
+      sh.getRange(row, cData).setValue(d).setNumberFormat('dd/mm/yyyy');
+    } else {
+      sh.getRange(row, cPag).setValue(false);
+      sh.getRange(row, cData).clearContent();
+    }
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
