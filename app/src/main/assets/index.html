@@ -148,6 +148,16 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 .paybox .payrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .paybox .payrow[hidden]{display:none}
 .paybox input[type=date]{height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px;margin-left:6px;font:inherit;font-weight:600;color:inherit}
+.hbtns{display:flex;gap:8px;align-items:center}
+.btn.icon{width:44px;padding:0;justify-content:center}
+.files{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.files div{background:var(--card);border-radius:12px;padding:8px 12px;font-size:13px;display:flex;justify-content:space-between;gap:10px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.btn.warn{background:var(--card);color:#D9484E}
+.err{color:#D9484E;font-size:13px;font-weight:600}
+form.f textarea{border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font:inherit;font-size:16px;min-height:70px;color:inherit}
+form.f [hidden]{display:none}
+.pages{margin-top:12px}
 .paybox.done .ok{font-weight:700;color:light-dark(#2F6B34,#9FD3A2)}
 </style>
 </head>
@@ -155,7 +165,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 <div class="wrap">
 <header>
 <div class="brand"><div class="logo" id="logo" role="button" tabindex="0"></div><div><div class="sub" id="upd">Bollette e spese di casa</div><h1>Le mie bollette</h1></div></div>
-<button class="btn" id="refresh" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Aggiorna</button>
+<div class="hbtns"><button class="btn ghost icon" id="setBtn" type="button" aria-label="Impostazioni"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn" id="refresh" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Aggiorna</button></div>
 </header>
 <div id="status" class="note" style="display:none;margin-bottom:14px"></div>
 
@@ -206,20 +216,27 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 <nav class="pill" aria-label="Navigazione">
 <a href="#home" aria-label="Home" data-v="home"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg></a>
 <a href="#grafici" aria-label="Grafici" data-v="grafici"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V10M12 20V4M18 20v-7"/></svg></a>
-<button type="button" class="up-btn" id="setNav" aria-label="Collegamento al foglio"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<button type="button" class="up-btn" id="addNav" aria-label="Carica una bolletta"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <a href="#archivio" aria-label="Archivio" data-v="archivio"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h6"/></svg></a>
 </nav>
 
 <div class="overlay" id="setOv" role="dialog" aria-modal="true" aria-labelledby="setT">
 <div class="sheet">
 <div class="row" style="margin-bottom:14px"><h2 id="setT">Collegamento al foglio</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
-<p class="sub" style="margin-top:0">Versione dell'app: <b>1.8</b> · <a href="#" id="showNov">vedi le novità</a></p>
-<p class="sub" style="margin-top:0">L'app legge le bollette dal foglio Google "Bollette di casa". Il foglio fa fede: per aggiungere o correggere una bolletta si modifica il foglio, poi qui si tocca Aggiorna.</p>
+<p class="sub" style="margin-top:0">Versione dell'app: <b>1.9</b> · <a href="#" id="showNov">vedi le novità</a></p>
+<p class="sub" style="margin-top:0">L'app legge e scrive nel foglio Google "Bollette di casa", che resta l'unica fonte: quello che carichi, correggi o elimini qui finisce nel foglio, e i PDF nella cartella PDF accanto.</p>
 <form class="f" id="setForm" novalidate>
 <label class="full">Indirizzo dello script<input id="setUrl" name="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
 <label class="full">Chiave<input id="setKey" name="key" autocomplete="off"></label>
 <div class="full row" style="justify-content:flex-start"><button class="btn" type="submit">Salva e aggiorna</button><span class="sub" id="setMsg"></span></div>
 </form>
+</div>
+</div>
+
+<div class="overlay" id="upOv" role="dialog" aria-modal="true" aria-labelledby="upT">
+<div class="sheet">
+<div class="row" style="margin-bottom:12px"><h2 id="upT" style="font-size:22px">Carica una bolletta</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
+<div id="upBody"></div>
 </div>
 </div>
 
@@ -382,7 +399,7 @@ function renderHome(){
   $('#monthInfo').textContent = selMonth===null ? 'Tocca un mese per vedere il dettaglio. I costi delle bollette su più mesi sono divisi in base ai giorni.' :
     MS[selMonth]+' '+year+': '+eur(tot[selMonth])+' — '+KEYS.filter(k=>m[k][selMonth]>0).map(k=>T[k].n+' '+eur(m[k][selMonth])).join(', ');
   $('#typeCards').innerHTML = KEYS.map(k=>{ const t=T[k]; const last = bills.filter(b=>b.tipo===k).sort((a,b)=>(b.al||'').localeCompare(a.al||''))[0];
-    if(!last) return `<button type="button" class="tcard" data-type="${k}" style="background:${t.p};color:${t.t}"><div class="row" style="align-items:center"><span style="font-weight:700;font-size:13px">${t.n}</span><span class="ic" style="background:${t.c};color:${t.ink}">${icon(k)}</span></div><b style="color:var(--ink)">—</b><small>Nessuna bolletta</small><small>Aggiungila nel foglio</small></button>`;
+    if(!last) return `<button type="button" class="tcard" data-type="${k}" style="background:${t.p};color:${t.t}"><div class="row" style="align-items:center"><span style="font-weight:700;font-size:13px">${t.n}</span><span class="ic" style="background:${t.c};color:${t.ink}">${icon(k)}</span></div><b style="color:var(--ink)">—</b><small>Nessuna bolletta</small><small>Tocca + per aggiungerla</small></button>`;
     const u = unit(last); return `<button type="button" class="tcard" data-type="${k}" style="background:${t.p};color:${t.t}"><div class="row" style="align-items:center"><span style="font-weight:700;font-size:13px">${t.n}</span><span class="ic" style="background:${t.c};color:${t.ink}">${icon(k)}</span></div><b style="color:var(--ink)">${eur(last.importo)}</b><small>${esc(periodLbl(last))}</small><small>${last.consumo?num(last.consumo,1)+' '+esc(last.unita||t.u):''}${u?' · '+u.toFixed(2).replace('.',',')+' €/'+esc(last.unita||t.u):''}</small><small>${last.pagata?'Pagata':'Scade '+esc(fd(last.scadenza))}</small></button>`; }).join('');
   const due = bills.filter(b=>!b.pagata).sort((a,b)=>(a.scadenza||'9').localeCompare(b.scadenza||'9'));
   $('#dueCount').textContent = due.length ? due.length+' da pagare, '+eur(due.reduce((s,b)=>s+(b.importo||0),0)) : '';
@@ -446,7 +463,8 @@ const DEFAULT_URL = window.APP_CONFIG?.url || '', DEFAULT_KEY = window.APP_CONFI
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
 const cfg = () => ({ url: store.get('url') || DEFAULT_URL, key: store.get('key') || DEFAULT_KEY });
 function openSettings(){ const c = cfg(); $('#setUrl').value = c.url; $('#setKey').value = c.key; $('#setMsg').textContent=''; $('#setOv').classList.add('on'); }
-$('#setNav').onclick = openSettings;
+$('#setBtn').onclick = openSettings;
+$('#addNav').onclick = () => openForm(null);
 $('#setForm').onsubmit = e => { e.preventDefault(); const u = $('#setUrl').value.trim(), k = $('#setKey').value.trim();
   if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){ $('#setMsg').textContent = 'L\'indirizzo deve iniziare con https://script.google.com/'; return; }
   store.set('url', u); store.set('key', k); $('#setOv').classList.remove('on'); load(); };
@@ -486,9 +504,17 @@ function openBill(id){
       ${b.note?`<div style="grid-column:1/-1"><span>Note</span>${esc(b.note)}</div>`:''}
     </div>
     ${payBoxHtml(b)}
-    ${pdf?`<a class="btn" href="${esc(pdf)}" target="_blank" rel="noopener">Apri il PDF della bolletta</a>`:'<div class="note">Nessun PDF collegato nel foglio.</div>'}
-    <p class="sub">Per correggere questa bolletta modifica la sua riga nel foglio, poi tocca Aggiorna.</p>`;
+    <div class="acts"><button class="btn ghost" type="button" id="vEdit">Modifica</button><button class="btn warn" type="button" id="vDel">Elimina</button><span id="vDelBox" class="acts" style="margin:0"></span></div>
+    ${pdf?`<div class="pages" id="vPdf"><div class="note">Carico la bolletta…</div></div><p class="sub" style="text-align:center"><a href="${esc(pdf)}" target="_blank" rel="noopener">Apri il PDF su Drive</a></p>`:'<div class="note" style="margin-top:12px">Nessun PDF collegato. Tocca Modifica per aggiungerlo.</div>'}`;
   $('#vwOv').classList.add('on');
+  $('#vEdit').onclick = () => { $('#vwOv').classList.remove('on'); openForm(b); };
+  $('#vDel').onclick = () => { $('#vDel').style.display = 'none';
+    $('#vDelBox').innerHTML = `<span class="err">Eliminarla dal foglio?</span><button class="btn danger" type="button" id="vDelOk">Sì, elimina</button><button class="btn ghost" type="button" id="vDelNo">No</button>`;
+    $('#vDelNo').onclick = () => { $('#vDelBox').innerHTML = ''; $('#vDel').style.display = ''; };
+    $('#vDelOk').onclick = async () => { $('#vDelOk').disabled = true; $('#vDelOk').textContent = 'Elimino…';
+      try{ await post({ azione:'elimina', id:b.id }); bills = bills.filter(x=>x.id!==b.id); $('#vwOv').classList.remove('on'); render(); load(); }
+      catch(err){ $('#vDelBox').innerHTML = `<span class="err">${esc(err.message)}</span>`; $('#vDel').style.display = ''; } }; };
+  if(pdf) showPdf(b);
   wirePay(async (paid, date) => {
     const c = cfg(); if(!c.url) throw new Error('Collega prima il foglio dall\'ingranaggio.');
     const url = c.url + (c.url.includes('?')?'&':'?') + 'k=' + encodeURIComponent(c.key) + '&azione=' + (paid?'paga':'annulla') + '&id=' + encodeURIComponent(b.id) + '&data=' + encodeURIComponent(date);
@@ -500,11 +526,161 @@ function openBill(id){
   });
 }
 
+
+/* ---------- scrittura nel foglio (POST allo script) ---------- */
+async function post(body){
+  const c = cfg(); if(!c.url) throw new Error('Collega prima il foglio dall\'ingranaggio in alto.');
+  let j; try{
+    const ctl = new AbortController(); const tm = setTimeout(()=>ctl.abort(), 90000);
+    const r = await fetch(c.url, { method:'POST', body: JSON.stringify({ k:c.key, ...body }), redirect:'follow', signal: ctl.signal });
+    clearTimeout(tm); j = await r.json();
+  }catch(e){ throw new Error('Non riesco a raggiungere il foglio. Controlla la connessione e riprova.'); }
+  if(j && j.ok === true) return j;
+  throw new Error(j && j.errore ? 'Il foglio ha risposto: ' + j.errore : 'Lo script del foglio va aggiornato (Code.gs nuovo + nuovo deployment).');
+}
+const b64 = u8 => { let s = ''; for(let i=0;i<u8.length;i+=0x8000) s += String.fromCharCode.apply(null, u8.subarray(i,i+0x8000)); return btoa(s); };
+const unb64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return u; };
+
+/* foto -> un solo PDF (una pagina per foto) */
+async function fotoJpeg(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((ok,ko)=>{ const i = new Image(); i.onload = ()=>ok(i); i.onerror = ()=>ko(new Error('Non riesco a leggere la foto ' + file.name)); i.src = url; });
+    const k = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)); const w = Math.round(img.naturalWidth*k), h = Math.round(img.naturalHeight*k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,w,h); g.drawImage(img,0,0,w,h);
+    const blob = await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.85));
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h };
+  } finally { URL.revokeObjectURL(url); }
+}
+function fotoInPdf(imgs){
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (id, body) => { offs[id] = len; push(id + ' 0 obj\n'); body(); push('\nendobj\n'); };
+  push('%PDF-1.4\n');
+  obj(1, ()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, ()=>push(`<< /Type /Pages /Count ${imgs.length} /Kids [${imgs.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] >>`));
+  imgs.forEach((im,i)=>{ const W = 595, H = Math.round(595*im.h/im.w), id = 3+3*i, cs = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    obj(id, ()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>`));
+    obj(id+1, ()=>{ push(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`); push(im.bytes); push('\nendstream'); });
+    obj(id+2, ()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`)); });
+  const total = 3 + 3*imgs.length, xref = len; let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+  for(let i=1;i<total;i++) x += String(offs[i]).padStart(10,'0') + ' 00000 n \n';
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out = new Uint8Array(len); let o = 0; for(const b of parts){ out.set(b,o); o += b.length; } return out;
+}
+async function preparaFile(files){
+  if(!files.length) return null;
+  const pdfs = files.filter(f=>f.type==='application/pdf' || /\.pdf$/i.test(f.name)), foto = files.filter(f=>f.type.startsWith('image/'));
+  if(pdfs.length + foto.length !== files.length) throw new Error('Puoi caricare un PDF oppure delle foto.');
+  if(pdfs.length > 1 || (pdfs.length && foto.length)) throw new Error('Scegli un solo PDF, oppure solo foto (diventano un unico PDF).');
+  const bytes = pdfs.length ? new Uint8Array(await pdfs[0].arrayBuffer()) : fotoInPdf(await Promise.all(foto.map(fotoJpeg)));
+  if(bytes.length > 20e6) throw new Error('Il file è troppo grande (più di 20 MB).');
+  return { mime:'application/pdf', base64: b64(bytes), bytes };
+}
+
+/* ---------- carica o modifica una bolletta (dati inseriti a mano) ---------- */
+let upFiles = [];
+function openForm(b){
+  const nuovo = !b; upFiles = [];
+  const last = k => [...bills].filter(x=>x.tipo===k).sort((a,c)=>(c.al||'').localeCompare(a.al||''))[0];
+  const tipo = b ? b.tipo : 'luce', anyLast = [...bills].sort((a,c)=>(c.al||'').localeCompare(a.al||''))[0];
+  const v = b || { tipo, fornitore: last(tipo)?.fornitore || '', fornitura: anyLast?.fornitura || '', lettura:'reale', pagata:false };
+  $('#upT').textContent = nuovo ? 'Carica una bolletta' : 'Modifica la bolletta';
+  $('#upBody').innerHTML = `
+    <label class="drop" id="upDrop"><input type="file" id="upFile" accept="application/pdf,image/*" multiple hidden>
+      <b>${nuovo ? 'Scegli il PDF o le foto della bolletta' : (b.pdf ? 'Sostituisci il PDF (facoltativo)' : 'Aggiungi il PDF o le foto')}</b>
+      <div class="sub">Più foto diventano un unico PDF, salvato nella cartella PDF su Drive</div></label>
+    <div class="files" id="upList"></div>
+    <form class="f" id="upForm" novalidate style="margin-top:16px">
+      <label>Tipo<select name="tipo">${KEYS.map(k=>`<option value="${k}" ${k===v.tipo?'selected':''}>${T[k].n}</option>`).join('')}</select></label>
+      <label>Fornitore<input name="fornitore" value="${esc(v.fornitore)}" autocomplete="off"></label>
+      <label><span data-dal>Dal</span><input type="date" name="dal" value="${esc(v.dal||'')}"></label>
+      <label data-al>Al<input type="date" name="al" value="${esc(v.al||'')}"></label>
+      <label>Importo (€)<input name="importo" inputmode="decimal" value="${v.importo!=null?esc(String(v.importo).replace('.',',')):''}" placeholder="0,00"></label>
+      <label>Scadenza<input type="date" name="scadenza" value="${esc(v.scadenza||'')}"></label>
+      <label data-cons>Consumo<input name="consumo" inputmode="decimal" value="${v.consumo!=null&&v.consumo!==''?esc(String(v.consumo).replace('.',',')):''}" placeholder="es. 120"></label>
+      <label data-cons>Lettura<select name="lettura"><option value="reale" ${v.lettura!=='stimata'?'selected':''}>Reale</option><option value="stimata" ${v.lettura==='stimata'?'selected':''}>Stimata</option></select></label>
+      <label class="full">Indirizzo<input name="fornitura" value="${esc(v.fornitura||'')}" autocomplete="off"></label>
+      <label class="full">Note<textarea name="note" rows="2">${esc(v.note||'')}</textarea></label>
+      <label class="chk"><input type="checkbox" name="pagata" ${v.pagata?'checked':''}>Già pagata</label>
+      <label data-pagil>Pagata il<input type="date" name="pagataIl" value="${esc(v.pagataIl||iso(new Date()))}"></label>
+      <div class="full row" style="justify-content:flex-start;align-items:center"><button class="btn" type="submit" id="upSave">${nuovo?'Salva nel foglio':'Salva le modifiche'}</button><span class="sub" id="upMsg"></span></div>
+    </form>`;
+  const f = $('#upForm');
+  const sync = () => { const k = f.tipo.value, ex = k==='extra';
+    f.querySelectorAll('[data-cons]').forEach(x=>x.hidden = noCons(k));
+    f.querySelector('[data-al]').hidden = ex; f.querySelector('[data-dal]').textContent = ex ? 'Data' : 'Dal';
+    f.consumo.placeholder = 'in ' + (T[k].u || '');
+    f.querySelector('[data-cons]').firstChild.textContent = 'Consumo' + (T[k].u ? ' (' + T[k].u + ')' : '');
+    f.querySelector('[data-pagil]').hidden = !f.pagata.checked; };
+  f.tipo.onchange = () => { if(nuovo){ const l = last(f.tipo.value); f.fornitore.value = l?.fornitore || ''; } sync(); };
+  f.pagata.onchange = sync; sync();
+  $('#upFile').onchange = e => { upFiles = [...e.target.files]; $('#upList').innerHTML = upFiles.map(x=>`<div><span>${esc(x.name)}</span><span class="sub">${num(x.size/1024)} KB</span></div>`).join(''); };
+  f.onsubmit = async e => { e.preventDefault(); const msg = $('#upMsg'); msg.className = 'sub';
+    const n = x => { const t = String(x||'').trim().replace(/\s|€/g,''); if(!t) return null; const v = Number(t.includes(',') ? t.replace(/\./g,'').replace(',','.') : t); return isFinite(v) ? v : NaN; };
+    const k = f.tipo.value, imp = n(f.importo.value), cons = noCons(k) ? null : n(f.consumo.value);
+    const bad = t => { msg.className = 'err'; msg.textContent = t; };
+    if(!f.dal.value) return bad(k==='extra' ? 'Manca la data.' : 'Manca la data di inizio.');
+    if(k!=='extra' && !f.al.value) return bad('Manca la data di fine.');
+    if(k!=='extra' && f.al.value < f.dal.value) return bad('La data di fine è prima di quella di inizio.');
+    if(imp===null || isNaN(imp) || imp<=0) return bad('Scrivi l\'importo, per esempio 84,50.');
+    if(Number.isNaN(cons)) return bad('Il consumo deve essere un numero.');
+    if(nuovo && !upFiles.length && !f.dataset.noPdf){ f.dataset.noPdf = '1'; return bad('Non hai scelto il PDF. Tocca di nuovo Salva per salvarla senza.'); }
+    $('#upSave').disabled = true; msg.textContent = upFiles.length ? 'Preparo il PDF…' : 'Salvo…';
+    try{
+      const file = await preparaFile(upFiles);
+      const bol = { id: b?.id, tipo:k, fornitore:f.fornitore.value.trim(), dal:f.dal.value, al: k==='extra' ? f.dal.value : f.al.value, importo: imp, scadenza: f.scadenza.value,
+        consumo: cons, unita: cons!=null ? T[k].u : '', lettura: noCons(k) ? '' : f.lettura.value, fornitura: f.fornitura.value.trim(), note: f.note.value.trim(),
+        pagata: f.pagata.checked, pagataIl: f.pagata.checked ? (f.pagataIl.value || iso(new Date())) : '' };
+      msg.textContent = 'Salvo nel foglio…';
+      const r = await post({ azione: nuovo ? 'aggiungi' : 'modifica', bolletta: bol, file: file ? { mime:file.mime, base64:file.base64 } : null });
+      if(file) pdfCache.set(r.id, file.bytes);
+      $('#upOv').classList.remove('on'); await load(); if(bills.some(x=>x.id===r.id)) openBill(r.id);
+    }catch(err){ $('#upSave').disabled = false; bad(err.message || 'Non riesco a salvare, riprova.'); }
+  };
+  $('#upOv').classList.add('on'); $('#upOv .sheet').scrollTop = 0;
+}
+
+/* ---------- PDF dentro l'app ---------- */
+const pdfCache = new Map();
+let pdfLib = null;
+function loadPdfJs(){
+  if(pdfLib) return pdfLib;
+  pdfLib = new Promise((ok,ko)=>{ const s = document.createElement('script'); s.src = 'pdfjs/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js'; ok(window.pdfjsLib); };
+    s.onerror = () => { pdfLib = null; ko(new Error('pdf.js')); }; document.head.appendChild(s); });
+  return pdfLib;
+}
+async function showPdf(b){
+  const box = $('#vPdf'); if(!box) return;
+  const mine = () => $('#vPdf') === box && $('#vwOv').classList.contains('on');
+  try{
+    let bytes = pdfCache.get(b.id);
+    if(!bytes){
+      const c = cfg(); const r = await fetch(c.url + (c.url.includes('?')?'&':'?') + 'k=' + encodeURIComponent(c.key) + '&azione=pdf&id=' + encodeURIComponent(b.id), { redirect:'follow' });
+      const j = await r.json();
+      if(!j || !j.base64) throw new Error(j && j.errore || 'script');
+      bytes = unb64(j.base64); pdfCache.set(b.id, bytes);
+    }
+    const lib = await loadPdfJs(); const doc = await lib.getDocument({ data: bytes.slice() }).promise;
+    if(!mine()) return; box.innerHTML = '';
+    for(let i=1; i<=Math.min(doc.numPages, 12); i++){
+      const page = await doc.getPage(i); if(!mine()) return;
+      const w = box.clientWidth || 360, dpr = Math.min(window.devicePixelRatio||1, 3), vp0 = page.getViewport({ scale:1 }), vp = page.getViewport({ scale: w*dpr/vp0.width });
+      const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; box.appendChild(cv);
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    }
+    if(doc.numPages > 12) box.insertAdjacentHTML('beforeend', `<div class="note">Mostrate 12 pagine su ${doc.numPages}: il resto con «Apri il PDF su Drive».</div>`);
+  }catch(err){
+    if(mine()) box.innerHTML = '<div class="note">' + (err.message === 'script' ? 'Per vedere il PDF qui serve lo script del foglio aggiornato. Intanto puoi aprirlo su Drive.' : 'Non riesco a mostrare il PDF adesso. Puoi aprirlo su Drive.') + '</div>';
+  }
+}
+
 /* ---------- load from the sheet ---------- */
 function setBills(list){ bills = (list||[]).map(b=>({ ...b, tipo: String(b.tipo||'').toLowerCase(), creato: b.al||'' })).filter(b=>KEYS.includes(b.tipo)); render(); }
 async function load(){
   const c = cfg();
-  if(!c.url){ status('Collega il foglio: tocca l\'ingranaggio in basso e incolla indirizzo e chiave.'); return; }
+  if(!c.url){ status('Collega il foglio: tocca l\'ingranaggio in alto e incolla indirizzo e chiave.'); return; }
   status('Aggiorno dal foglio…');
   try{
     const ctl = new AbortController(); const tm = setTimeout(()=>ctl.abort(), 20000);
@@ -518,8 +694,12 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.8';
+const APP_VERSION = '1.9';
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Carica una bolletta', 'Tocca il + in basso, scegli il PDF o le foto e compila i dati: finisce nel foglio e il PDF nella cartella su Drive.'],
+  ['La bolletta dentro l\'app', 'Aprendo una bolletta vedi subito il PDF, senza uscire dall\'app.'],
+  ['Modifica ed elimina', 'Ogni bolletta ha i tasti Modifica ed Elimina: le correzioni vanno direttamente nel foglio.'],
+  ['Impostazioni in alto', 'L\'ingranaggio ora è in alto, accanto ad Aggiorna.'],
   ['Segna quando hai pagato', 'Apri una bolletta e tocca «Pagata»: la data è già quella di oggi, confermi e basta. Se serve, cambi la data prima.'],
   ['Tema chiaro o scuro', 'Tocca il fico in alto a sinistra per cambiare tema. La scelta resta salvata.'],
   ['Spese extra', 'Nuovo tipo viola per le spese una tantum, come pulizia caldaia o idraulico.'],
