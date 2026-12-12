@@ -191,11 +191,11 @@ function salva_(p) {
     id = String(b.id);
   } else {
     row = primaRigaLibera_(f);
-    const base = tipo + '-' + String(b.dal).slice(0, 7);
+    const base = String(b.dal).slice(0, 4) + '.' + String(b.dal).slice(5, 7) + '_' + tipo; // es. 2026.04_gas
     const n = Math.max(f.sh.getLastRow() - 1, 1);
     const esistenti = f.sh.getRange(2, f.c('ID'), n, 1).getValues().map(r => String(r[0]));
     id = base; let k = 2;
-    while (esistenti.indexOf(id) >= 0) id = base + '-' + (k++);
+    while (esistenti.indexOf(id) >= 0) id = base + '_' + (k++);
     if (row > 2) {
       const w = f.sh.getLastColumn();
       f.sh.getRange(2, 1, 1, w).copyTo(f.sh.getRange(row, 1, 1, w), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
