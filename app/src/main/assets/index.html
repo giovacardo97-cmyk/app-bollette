@@ -223,7 +223,7 @@ form.f [hidden]{display:none}
 <div class="overlay" id="setOv" role="dialog" aria-modal="true" aria-labelledby="setT">
 <div class="sheet">
 <div class="row" style="margin-bottom:14px"><h2 id="setT">Collegamento al foglio</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
-<p class="sub" style="margin-top:0">Versione dell'app: <b>1.9</b> · <a href="#" id="showNov">vedi le novità</a></p>
+<p class="sub" style="margin-top:0">Versione dell'app: <b>1.10</b> · <a href="#" id="showNov">vedi le novità</a></p>
 <p class="sub" style="margin-top:0">L'app legge e scrive nel foglio Google "Bollette di casa", che resta l'unica fonte: quello che carichi, correggi o elimini qui finisce nel foglio, e i PDF nella cartella PDF accanto.</p>
 <form class="f" id="setForm" novalidate>
 <label class="full">Indirizzo dello script<input id="setUrl" name="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
@@ -459,7 +459,7 @@ document.addEventListener('change', e => { if(e.target.id==='yearSel' || e.targe
 $('#q').addEventListener('input', renderArchivio);
 
 /* ---------- settings ---------- */
-const DEFAULT_URL = window.APP_CONFIG?.url || '', DEFAULT_KEY = window.APP_CONFIG?.key || '';
+const DEFAULT_URL = window.APP_CONFIG?.url || '', DEFAULT_KEY = '';  // la chiave non sta nell'APK: si scrive dall'ingranaggio
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
 const cfg = () => ({ url: store.get('url') || DEFAULT_URL, key: store.get('key') || DEFAULT_KEY });
 function openSettings(){ const c = cfg(); $('#setUrl').value = c.url; $('#setKey').value = c.key; $('#setMsg').textContent=''; $('#setOv').classList.add('on'); }
@@ -678,15 +678,16 @@ async function showPdf(b){
 
 /* ---------- load from the sheet ---------- */
 function setBills(list){ bills = (list||[]).map(b=>({ ...b, tipo: String(b.tipo||'').toLowerCase(), creato: b.al||'' })).filter(b=>KEYS.includes(b.tipo)); render(); }
+let keyAsked = false;
 async function load(){
   const c = cfg();
-  if(!c.url){ status('Collega il foglio: tocca l\'ingranaggio in alto e incolla indirizzo e chiave.'); return; }
+  if(!c.url || !c.key){ status('Scrivi la chiave del foglio: tocca l\'ingranaggio in alto.'); if(!keyAsked){ keyAsked = true; openSettings(); $('#setMsg').textContent = 'Incolla la chiave che trovi nello script del foglio (riga CHIAVE).'; } return; }
   status('Aggiorno dal foglio…');
   try{
     const ctl = new AbortController(); const tm = setTimeout(()=>ctl.abort(), 20000);
     const res = await fetch(c.url + (c.url.includes('?')?'&':'?') + 'k=' + encodeURIComponent(c.key), { signal: ctl.signal, redirect: 'follow' });
     clearTimeout(tm); const data = await res.json();
-    if(data.errore){ status('Il foglio ha risposto: ' + data.errore + '. Controlla la chiave nell\'ingranaggio.'); return; }
+    if(data.errore){ status('Il foglio ha risposto: ' + data.errore + '. Controlla la chiave nell\'ingranaggio.'); if(!keyAsked){ keyAsked = true; openSettings(); $('#setMsg').textContent = 'La chiave non è giusta: ricontrollala.'; } return; }
     setBills(data.bollette); store.set('cache', JSON.stringify(data));
     checkUpdate(data.app);
     const d = new Date(data.aggiornato||Date.now()); status(''); $('#upd').textContent = 'Aggiornato alle ' + d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
@@ -694,8 +695,9 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.9';
+const APP_VERSION = '1.10';
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Dati più protetti', 'La chiave del foglio non è più dentro l\'app: la scrivi una volta dall\'ingranaggio e resta solo sul tuo telefono.'],
   ['Carica una bolletta', 'Tocca il + in basso, scegli il PDF o le foto e compila i dati: finisce nel foglio e il PDF nella cartella su Drive.'],
   ['La bolletta dentro l\'app', 'Aprendo una bolletta vedi subito il PDF, senza uscire dall\'app.'],
   ['Modifica ed elimina', 'Ogni bolletta ha i tasti Modifica ed Elimina: le correzioni vanno direttamente nel foglio.'],
@@ -740,7 +742,7 @@ function start(){
 }
 /* ---------- PIN: chiesto a ogni apertura e dopo 1 minuto in background ---------- */
 const PIN_HASH = window.APP_CONFIG?.pin || '';
-async function hashPin(p){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(DEFAULT_KEY + ':' + p)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+async function hashPin(p){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('APPBOLLETTE:' + p)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 let started = false, typed = '', tries = 0, lockedUntil = 0, hiddenAt = 0;
 const dots = () => $('#pinDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f', i < typed.length));
 function lock(){ typed = ''; dots(); $('#pinMsg').textContent = ''; document.querySelectorAll('.overlay.on').forEach(o=>o.classList.remove('on')); $('#pin').hidden = false; }
