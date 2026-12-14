@@ -54,6 +54,14 @@ h2{margin:0;font-size:17px}
 svg text{font-family:inherit;font-size:11px;fill:var(--mut)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
+.split{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.sp{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:10px;cursor:pointer;font-size:13px}
+.sp .l{font-weight:600;line-height:1.15}.sp .l small{display:block;font-weight:500;color:var(--mut);font-size:11px}
+.sp .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.sp .v small{display:block;font-weight:500;color:var(--mut);font-size:11px}
+.stk{display:flex;height:18px;border-radius:6px;overflow:hidden;background:transparent}
+.stk i{display:block;height:100%}.stk i+i{border-left:2px solid var(--card)}
+.c-fix{background:light-dark(#3B4150,#9AA1B0)}.c-tax{background:light-dark(#C9CDD4,#4A4E57)}.c-alt{background:#F0A030}
+.spsum{font-size:13px;margin-top:6px;line-height:1.45}.spsum b{font-weight:700}
 .types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tcard{border:0;text-align:left;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:3px;min-height:132px}
 .tcard .ic{width:30px;height:30px;border-radius:15px;display:grid;place-items:center}
@@ -208,6 +216,7 @@ form.f [hidden]{display:none}
 <div class="grid">
 <div class="card"><div class="row"><div><h2 id="gT1">Consumi mensili</h2><div class="sub" id="gS1"></div></div><button type="button" class="fsbtn" id="fsOpen" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Mese per mese</button></div><div class="fig" id="figCons"></div><div class="legend" id="legCons"></div></div>
 <div class="card"><h2>Costo per unità</h2><div class="sub" id="gS2">Prezzo medio pagato per ogni bolletta, tasse incluse</div><div class="fig" id="figUnit" style="height:180px"></div></div>
+<div class="card" id="spCard"><h2>Consumo o costi fissi?</h2><div class="sub">Quanto di ogni bolletta paga quello che consumi e quanto paghi comunque. Tocca una riga per aprire la bolletta.</div><div class="spsum" id="spSum"></div><div class="split" id="spList"></div><div class="legend" id="spLeg"></div></div>
 </div>
 <div class="grid"><h2>Bollette</h2><div class="list" id="gList"></div></div>
 </div>
@@ -444,6 +453,7 @@ function renderGrafici(){
   $('#fsOpen').hidden = !(gType==='luce' || gType==='gas');
   $('#figUnit').parentElement.style.display = noCons(gType) ? 'none' : '';
   if(!noCons(gType)){ drawUnit($('#figUnit'), list, gType); $('#gS2').textContent = 'Importo totale diviso per il consumo, in €/'+t.u+', bolletta per bolletta'; }
+  drawSplit(list, gType);
   const sorted = [...list].sort((a,b)=>(b.al||'').localeCompare(a.al||''));
   $('#gList').innerHTML = sorted.length ? sorted.map(b=>billRow(b)).join('') : `<div class="card empty">Nessuna bolletta ${esc(t.n.toLowerCase())} caricata.</div>`;
 }
@@ -510,6 +520,38 @@ function wirePay(save){
   const u = $('#payUndo');
   if(u) u.onclick = async () => { u.disabled = true; $('#payMsg').textContent = 'Salvo…'; try{ await save(false, ''); }catch(err){ u.disabled = false; $('#payMsg').textContent = err.message || 'Non riesco a salvare, riprova.'; } };
 }
+// divisione consumo / quote fisse / imposte (colonne Q–T del foglio)
+const shortLbl = b => { const a = pd(b.dal), z = pd(b.al); if(!a||!z) return '—'; return MSS[a.getMonth()] + (a.getMonth()!==z.getMonth()||a.getFullYear()!==z.getFullYear() ? '–'+MSS[z.getMonth()] : ''); };
+const hasSplit = b => b && b.fissiEur != null && b.consumoEur != null;
+const SPLIT = t => [['consumoEur','Consumo',t.c,''],['fissiEur','Quote fisse','','c-fix'],['imposteEur','Imposte e IVA','','c-tax']];
+function splitBar(b, t, scale){
+  const alt = Number(b.altroEur)||0;
+  const segs = SPLIT(t).map(([k,n,c,cl])=>[Math.max(0,Number(b[k])||0),n,c,cl]).concat(alt>0?[[alt,'Altre voci','','c-alt']]:[]);
+  return `<div class="stk" style="width:${Math.max(4,scale*100).toFixed(1)}%">${segs.filter(x=>x[0]>0).map(([v,n,c,cl])=>`<i class="${cl}" style="flex:${v} 1 0;${c?'background:'+c:''}" title="${esc(n+': '+eur(v))}"></i>`).join('')}</div>`;
+}
+function drawSplit(list, k){
+  const card = $('#spCard');
+  const rows = (k==='tari'||k==='extra') ? [] : list.filter(b=>hasSplit(b) && pd(b.dal) && pd(b.dal).getFullYear()===year).sort((a,b)=>(a.dal||'').localeCompare(b.dal||''));
+  card.style.display = rows.length ? '' : 'none'; if(!rows.length) return;
+  const t = T[k]; const lordo = b => SPLIT(t).reduce((s,[x])=>s+Math.max(0,Number(b[x])||0),0) + Math.max(0,Number(b.altroEur)||0);
+  const max = Math.max(...rows.map(lordo));
+  $('#spList').innerHTML = rows.map(b=>{ const alt = Number(b.altroEur)||0;
+    const pf = lordo(b) ? Math.round(100*(Number(b.fissiEur)||0)/lordo(b)) : 0;
+    return `<div class="sp" data-open="${esc(b.id)}"><div class="l">${esc(shortLbl(b))}<small>${pf}% fisso</small></div>${splitBar(b,t,lordo(b)/max)}<div class="v">${esc(eur(b.importo))}${alt<0?`<small>${esc(eur(alt))} rimborsi</small>`:''}</div></div>`; }).join('');
+  const tot = x => rows.reduce((s,b)=>s+(Number(b[x])||0),0); const imp = rows.reduce((s,b)=>s+(b.importo||0),0), gross = rows.reduce((s,b)=>s+lordo(b),0);
+  const c = tot('consumoEur'), f = tot('fissiEur'), i = tot('imposteEur'); const pc = v => gross ? Math.round(100*v/gross)+'%' : '';
+  const mesi = rows.reduce((s,b)=>{ const a=pd(b.dal), z=pd(b.al); return s + (a&&z ? Math.max(1,Math.round((z-a)/864e5/30.4)) : 0); },0);
+  $('#spSum').innerHTML = `Nel ${year}, su ${esc(eur(imp))}: <b style="color:${t.c}">consumo ${esc(eur(c))}</b> (${pc(c)}), <b>quote fisse ${esc(eur(f))}</b> (${pc(f)}), imposte ${esc(eur(i))} (${pc(i)}).`+(mesi?` Le quote fisse valgono circa <b>${esc(eur(f/mesi))} al mese</b>, anche senza consumare.`:'');
+  $('#spLeg').innerHTML = SPLIT(t).map(([x,n,c,cl])=>`<span><i class="dot ${cl}" style="${c?'background:'+c:''}"></i>${n}</span>`).join('') + (rows.some(b=>(Number(b.altroEur)||0)>0)?'<span><i class="dot c-alt"></i>Altre voci</span>':'');
+}
+function splitHtml(b){
+  if(!hasSplit(b)) return ''; const t = T[b.tipo]||T.luce; const alt = Number(b.altroEur)||0;
+  const base = SPLIT(t).reduce((s,[x])=>s+Math.max(0,Number(b[x])||0),0) + Math.max(0,alt);
+  const pc = v => base ? ' <small style="color:var(--mut);font-weight:500">'+Math.round(100*v/base)+'%</small>' : '';
+  return `<div class="card" style="margin-bottom:12px"><h2 style="font-size:15px">Consumo o costi fissi?</h2>${splitBar(b,t,1)}
+    <div class="dl" style="margin-top:12px">${SPLIT(t).map(([x,n,c,cl])=>`<div><span><i class="dot ${cl}" style="${c?'background:'+c:''};margin-right:6px"></i>${n}</span>${esc(eur(b[x]))}${pc(Number(b[x])||0)}</div>`).join('')}
+    ${alt?`<div><span>${alt<0?'Rimborsi e ricalcoli':'Altre voci'}</span>${esc(eur(alt))}</div>`:''}</div></div>`;
+}
 function openBill(id){
   const b = bills.find(x=>x.id===id); if(!b) return; const t = T[b.tipo]||T.luce;
   $('#vwS').textContent = t.n + (b.fornitore ? ' · ' + b.fornitore : ''); $('#vwT').textContent = periodLbl(b);
@@ -523,6 +565,7 @@ function openBill(id){
       <div><span>Fornitura</span>${esc(b.fornitura||'—')}</div>
       ${b.note?`<div style="grid-column:1/-1"><span>Note</span>${esc(b.note)}</div>`:''}
     </div>
+    ${splitHtml(b)}
     ${payBoxHtml(b)}
     <div class="acts"><button class="btn ghost" type="button" id="vEdit">Modifica</button><button class="btn warn" type="button" id="vDel">Elimina</button><span id="vDelBox" class="acts" style="margin:0"></span></div>
     ${pdf?`<div class="pages" id="vPdf"><div class="note">Carico la bolletta…</div></div><p class="sub" style="text-align:center"><a href="${esc(pdf)}" target="_blank" rel="noopener">Apri il PDF su Drive</a></p>`:'<div class="note" style="margin-top:12px">Nessun PDF collegato. Tocca Modifica per aggiungerlo.</div>'}`;
@@ -775,9 +818,10 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.12';
+const APP_VERSION = '1.13';
 $('#verFoot').textContent = 'Le mie bollette · Versione ' + APP_VERSION; $('#verSet').textContent = APP_VERSION;
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Consumo o costi fissi?', 'In Grafici, per luce, gas e acqua, ogni bolletta è divisa tra quello che paghi per i consumi, le quote fisse e le imposte. Lo trovi anche aprendo una bolletta.'],
   ['Versione in fondo', 'In fondo a ogni schermata trovi scritta la versione dell\'app che hai installato.'],
   ['Mese per mese', 'In Grafici, su Luce o Gas, tocca «Mese per mese»: il telefono si gira e vedi tutto l\'anno, con le fasce F1, F2, F3 e il picco di potenza.'],
   ['Dati più protetti', 'La chiave del foglio non è più dentro l\'app: la scrivi una volta dall\'ingranaggio e resta solo sul tuo telefono.'],

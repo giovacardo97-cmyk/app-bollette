@@ -33,6 +33,8 @@ function elenco_() {
   const col = name => head.indexOf(name);
   const iso = d => (d instanceof Date) ? Utilities.formatDate(d, 'Europe/Rome', 'yyyy-MM-dd') : '';
   const pdfCol = col('File PDF');
+  // divisione dei costi (colonne facoltative): null se la cella è vuota
+  const euro = (r, name) => { const c = col(name); return (c < 0 || r[c] === '' || r[c] === null) ? null : Number(r[c]); };
   const formulas = sh.getRange(2, pdfCol + 1, Math.max(values.length, 1), 1).getFormulas();
   const bollette = values.map((r, i) => {
     let link = '';
@@ -55,7 +57,11 @@ function elenco_() {
       lettura: String(r[col('Lettura')] || '').toLowerCase(),
       fornitura: String(r[col('Indirizzo')] || ''),
       note: String(r[col('Note')] || ''),
-      pdf: link
+      pdf: link,
+      consumoEur: euro(r, 'Spesa consumo (€)'),
+      fissiEur: euro(r, 'Quote fisse (€)'),
+      imposteEur: euro(r, 'Imposte (€)'),
+      altroEur: euro(r, 'Altre voci (€)')
     };
   }).filter(b => b.tipo && (b.importo || b.dal));
   return { aggiornato: new Date().toISOString(), bollette: bollette, app: app_(), consumi: consumi_() };
@@ -247,6 +253,9 @@ function salva_(p) {
   set('Lettura', b.lettura === 'reale' ? 'Reale' : b.lettura === 'stimata' ? 'Stimata' : '');
   set('Indirizzo', String(b.fornitura || ''));
   set('Note', String(b.note || ''));
+  // divisione dei costi: si scrive solo se arriva (il modulo a mano non la manda)
+  [['consumoEur', 'Spesa consumo (€)'], ['fissiEur', 'Quote fisse (€)'], ['imposteEur', 'Imposte (€)'], ['altroEur', 'Altre voci (€)']]
+    .forEach(([k, n]) => { if (b[k] !== undefined) set(n, b[k] === null || b[k] === '' ? '' : Number(b[k])); });
   ['Dal', 'Al', 'Scadenza', 'Pagata il'].forEach(n => { const c = f.c(n); if (c) f.sh.getRange(row, c).setNumberFormat('dd/mm/yyyy'); });
   const cU = f.c('€ per unità'), cI = f.c('Consumo'), cF = f.c('Importo (€)');
   if (cU && cI && cF) {
@@ -515,6 +524,16 @@ function leggiBolletta_(testo) {
   if (/addebit\w* automatic|addebitat\w* .{0,20}c\/c|domiciliazione/i.test(T)) note.push('Addebito automatico in conto');
   note.push('Letta in automatico dal PDF');
   out.note = note.join('. ') + '.';
+
+  // scontrino (luce e gas, formato ARERA): consumo, quote fisse, imposte, altro = resto
+  if (out.tipo === 'luce' || out.tipo === 'gas') {
+    const voce = re => { const x = T.match(new RegExp(re + '[^\\d€]{0,80}?(-?\\s?' + E.slice(1, -1) + ')\\s*€')); return x ? num(x[1]) : null; };
+    const c = voce('QUOTA (?:PER )?CONSUMI'), q = voce('QUOTA FISSA(?: E QUOTA POTENZA)?'), i = voce('(?:ACCISE|IMPOSTE) E IVA');
+    if (c != null && q != null && i != null && out.importo) {
+      out.consumoEur = c; out.fissiEur = q; out.imposteEur = i;
+      out.altroEur = Math.round((out.importo - c - q - i) * 100) / 100 || 0;
+    }
+  }
 
   out.mesi = mesiBolletta_(T, out.tipo);
   return out;
