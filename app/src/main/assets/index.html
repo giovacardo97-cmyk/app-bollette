@@ -479,7 +479,7 @@ document.addEventListener('change', e => { if(e.target.id==='yearSel' || e.targe
 $('#q').addEventListener('input', renderArchivio);
 
 /* ---------- settings ---------- */
-const DEFAULT_URL = window.APP_CONFIG?.url || '', DEFAULT_KEY = '';  // la chiave non sta nell'APK: si scrive dall'ingranaggio
+const DEFAULT_URL = window.APP_CONFIG?.url || '', DEFAULT_KEY = window.CRUSCOTTO ? window.APP_CONFIG.key : '';  // la chiave non sta nell'APK: si scrive dall'ingranaggio
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
 const cfg = () => ({ url: store.get('url') || DEFAULT_URL, key: store.get('key') || DEFAULT_KEY });
 function openSettings(){ const c = cfg(); $('#setUrl').value = c.url; $('#setKey').value = c.key; $('#setMsg').textContent=''; $('#setOv').classList.add('on'); }
@@ -795,7 +795,7 @@ const NOVITA = { ver: APP_VERSION, voci: [
 ]};
 function showNovita(force){
   let seen = null; try{ seen = localStorage.getItem('novita'); }catch(e){}
-  if(!force && seen === NOVITA.ver) return;
+  if(!force && (seen === NOVITA.ver || window.CRUSCOTTO)) return;
   if(document.getElementById('nuovaVer')?.classList.contains('open')) return;
   let el = document.getElementById('novita'); if(!el){ el = document.createElement('div'); el.id = 'novita'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el); }
   el.innerHTML = `<div class="nbox"><div class="nk">NOVITÀ</div><h2>Versione <em>${esc(NOVITA.ver)}</em></h2>
@@ -809,6 +809,7 @@ function verCmp(a,b){ a=String(a).trim().split(/[.,]/).map(n=>parseInt(n)||0); b
   for(let i=0;i<Math.max(a.length,b.length);i++){ const d=(a[i]||0)-(b[i]||0); if(d) return d>0?1:-1; } return 0; }
 let updSkipped = false;
 function checkUpdate(app){
+  if(window.CRUSCOTTO) return;
   if(updSkipped || !app || !app.versione || !/^https:\/\//.test(app.link||'') || verCmp(app.versione, APP_VERSION) <= 0) return;
   let el = document.getElementById('nuovaVer'); if(!el){ el = document.createElement('div'); el.id = 'nuovaVer'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el); }
   el.innerHTML = `<div class="nbox"><img class="lg" src="logo.webp" alt=""><div class="nk">AGGIORNAMENTO</div><h2>È uscita la versione <em>${esc(app.versione)}</em></h2>
