@@ -166,6 +166,7 @@ form.f [hidden]{display:none}
 .fsbox .chip{height:34px;padding:0 12px}
 #fsInfo{font-size:13px;min-height:20px}
 .fsbtn{height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.verfoot{text-align:center;font-size:12px;color:var(--mut);margin:28px 0 0;letter-spacing:.02em}
 .paybox.done .ok{font-weight:700;color:light-dark(#2F6B34,#9FD3A2)}
 </style>
 </head>
@@ -219,6 +220,7 @@ form.f [hidden]{display:none}
 </div>
 <div id="aList" class="grid" style="gap:18px"></div>
 </section>
+<p class="verfoot" id="verFoot"></p>
 </div>
 
 <nav class="pill" aria-label="Navigazione">
@@ -231,7 +233,7 @@ form.f [hidden]{display:none}
 <div class="overlay" id="setOv" role="dialog" aria-modal="true" aria-labelledby="setT">
 <div class="sheet">
 <div class="row" style="margin-bottom:14px"><h2 id="setT">Collegamento al foglio</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
-<p class="sub" style="margin-top:0">Versione dell'app: <b>1.11</b> · <a href="#" id="showNov">vedi le novità</a></p>
+<p class="sub" style="margin-top:0">Versione dell'app: <b id="verSet"></b> · <a href="#" id="showNov">vedi le novità</a></p>
 <p class="sub" style="margin-top:0">L'app legge e scrive nel foglio Google "Bollette di casa", che resta l'unica fonte: quello che carichi, correggi o elimini qui finisce nel foglio, e i PDF nella cartella PDF accanto.</p>
 <form class="f" id="setForm" novalidate>
 <label class="full">Indirizzo dello script<input id="setUrl" name="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
@@ -773,8 +775,10 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.11';
+const APP_VERSION = '1.12';
+$('#verFoot').textContent = 'Le mie bollette · Versione ' + APP_VERSION; $('#verSet').textContent = APP_VERSION;
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Versione in fondo', 'In fondo a ogni schermata trovi scritta la versione dell\'app che hai installato.'],
   ['Mese per mese', 'In Grafici, su Luce o Gas, tocca «Mese per mese»: il telefono si gira e vedi tutto l\'anno, con le fasce F1, F2, F3 e il picco di potenza.'],
   ['Dati più protetti', 'La chiave del foglio non è più dentro l\'app: la scrivi una volta dall\'ingranaggio e resta solo sul tuo telefono.'],
   ['Carica una bolletta', 'Tocca il + in basso, scegli il PDF o le foto e compila i dati: finisce nel foglio e il PDF nella cartella su Drive.'],
