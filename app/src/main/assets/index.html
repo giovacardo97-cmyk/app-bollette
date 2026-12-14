@@ -158,6 +158,14 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 form.f textarea{border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font:inherit;font-size:16px;min-height:70px;color:inherit}
 form.f [hidden]{display:none}
 .pages{margin-top:12px}
+.overlay.fsv{background:var(--bg);align-items:stretch;justify-content:stretch;z-index:45}
+.fsbox{display:flex;flex-direction:column;width:100%;height:100%;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:8px}
+.fsbox .fig{flex:1;height:auto;min-height:160px;margin:0}
+.fsbox .fstop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fsbox .fstop h2{flex:1;min-width:160px;font-size:16px}
+.fsbox .chip{height:34px;padding:0 12px}
+#fsInfo{font-size:13px;min-height:20px}
+.fsbtn{height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .paybox.done .ok{font-weight:700;color:light-dark(#2F6B34,#9FD3A2)}
 </style>
 </head>
@@ -197,7 +205,7 @@ form.f [hidden]{display:none}
 <div class="kpis" id="gKpis" style="margin-bottom:16px"></div>
 <div class="grid home">
 <div class="grid">
-<div class="card"><div class="row"><div><h2 id="gT1">Consumi mensili</h2><div class="sub" id="gS1"></div></div></div><div class="fig" id="figCons"></div><div class="legend" id="legCons"></div></div>
+<div class="card"><div class="row"><div><h2 id="gT1">Consumi mensili</h2><div class="sub" id="gS1"></div></div><button type="button" class="fsbtn" id="fsOpen" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Mese per mese</button></div><div class="fig" id="figCons"></div><div class="legend" id="legCons"></div></div>
 <div class="card"><h2>Costo per unità</h2><div class="sub" id="gS2">Prezzo medio pagato per ogni bolletta, tasse incluse</div><div class="fig" id="figUnit" style="height:180px"></div></div>
 </div>
 <div class="grid"><h2>Bollette</h2><div class="list" id="gList"></div></div>
@@ -223,13 +231,22 @@ form.f [hidden]{display:none}
 <div class="overlay" id="setOv" role="dialog" aria-modal="true" aria-labelledby="setT">
 <div class="sheet">
 <div class="row" style="margin-bottom:14px"><h2 id="setT">Collegamento al foglio</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
-<p class="sub" style="margin-top:0">Versione dell'app: <b>1.10</b> · <a href="#" id="showNov">vedi le novità</a></p>
+<p class="sub" style="margin-top:0">Versione dell'app: <b>1.11</b> · <a href="#" id="showNov">vedi le novità</a></p>
 <p class="sub" style="margin-top:0">L'app legge e scrive nel foglio Google "Bollette di casa", che resta l'unica fonte: quello che carichi, correggi o elimini qui finisce nel foglio, e i PDF nella cartella PDF accanto.</p>
 <form class="f" id="setForm" novalidate>
 <label class="full">Indirizzo dello script<input id="setUrl" name="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
 <label class="full">Chiave<input id="setKey" name="key" autocomplete="off"></label>
 <div class="full row" style="justify-content:flex-start"><button class="btn" type="submit">Salva e aggiorna</button><span class="sub" id="setMsg"></span></div>
 </form>
+</div>
+</div>
+
+<div class="overlay fsv" id="fsOv" role="dialog" aria-modal="true" aria-labelledby="fsT">
+<div class="fsbox">
+<div class="fstop"><h2 id="fsT"></h2><div class="chips" id="fsChips"></div><button class="btn ghost" type="button" data-close style="height:36px">Chiudi</button></div>
+<div class="fig" id="fsFig"></div>
+<div class="legend" id="fsLeg" style="margin:0"></div>
+<div id="fsInfo" class="sub"></div>
 </div>
 </div>
 
@@ -420,8 +437,9 @@ function renderGrafici(){
   $('#gT1').textContent = noCons(gType) ? 'Spesa mensile '+t.n : 'Consumi mensili ('+t.u+')';
   if(noCons(gType)){ drawStackSingle($('#figCons'), year, gType); $('#legCons').innerHTML=''; $('#gS1').textContent='Rate divise sui mesi di competenza'; }
   else { const r = drawCons($('#figCons'), year, gType); const pc = r.prev.reduce((a,b)=>a+b,0);
-    $('#gS1').textContent = (pc>0 ? `${year-1}: ${num(pc,1)} ${t.u}. ` : '') + 'Tocca una barra per vedere euro e consumo del mese';
+    $('#gS1').textContent = (pc>0 ? `${year-1}: ${num(pc,1)} ${t.u}. ` : '') + 'Tocca una barra per euro e consumo, o «Mese per mese» per il dettaglio dalle bollette';
     $('#legCons').innerHTML = `<span><i class="dot" style="background:${t.c}"></i>${year}</span><span><i class="dot" style="background:var(--ghost)"></i>${year-1}</span>`; }
+  $('#fsOpen').hidden = !(gType==='luce' || gType==='gas');
   $('#figUnit').parentElement.style.display = noCons(gType) ? 'none' : '';
   if(!noCons(gType)){ drawUnit($('#figUnit'), list, gType); $('#gS2').textContent = 'Importo totale diviso per il consumo, in €/'+t.u+', bolletta per bolletta'; }
   const sorted = [...list].sort((a,b)=>(b.al||'').localeCompare(a.al||''));
@@ -676,6 +694,66 @@ async function showPdf(b){
   }
 }
 
+
+/* ---------- consumi mese per mese a schermo intero (dai grafici delle bollette) ---------- */
+let consumi = [], fsKind = 'luce', fsRange = '12', fsSel = null;
+const ENTRATA = '2026-01';
+function fsMonths(){
+  const list = consumi.filter(c => fsKind==='luce' ? c.luce!=null : c.gas!=null).sort((a,b)=>a.mese.localeCompare(b.mese));
+  if(fsRange==='12') return list.slice(-12);
+  if(fsRange==='all') return list;
+  return list.filter(c=>c.mese.startsWith(fsRange));
+}
+function openFs(kind){
+  fsKind = kind; fsSel = null;
+  if(!consumi.length){ status('Per il dettaglio mese per mese serve lo script del foglio aggiornato (Code.gs nuovo + nuovo deployment).'); return; }
+  $('#fsOv').classList.add('on');
+  try{ window.AndroidSchermo && window.AndroidSchermo.orizzontale(true); }catch(e){}
+  renderFs();
+}
+new MutationObserver(() => { if(!$('#fsOv').classList.contains('on')){ try{ window.AndroidSchermo && window.AndroidSchermo.orizzontale(false); }catch(e){} } }).observe($('#fsOv'), { attributes:true, attributeFilter:['class'] });
+function renderFs(){
+  const ys = [...new Set(consumi.map(c=>c.mese.slice(0,4)))].sort().reverse();
+  $('#fsT').textContent = (fsKind==='luce' ? 'Luce' : 'Gas') + ' · consumi mese per mese';
+  $('#fsChips').innerHTML = [['12','Ultimi 12 mesi'], ...ys.map(y=>[y,y]), ['all','Tutto']].map(([k,n])=>`<button type="button" class="chip" data-fsr="${k}" aria-pressed="${fsRange===k}">${n}</button>`).join('');
+  const L = fsKind==='luce';
+  $('#fsLeg').innerHTML = L
+    ? `<span><i class="dot" style="background:#4E7D1E"></i>F1 giorno feriale</span><span><i class="dot" style="background:var(--luce)"></i>F2 sera e sabato</span><span><i class="dot" style="background:#C9E39E"></i>F3 notte e festivi</span><span><i class="dot" style="background:#F0A030"></i>Picco di potenza (kW)</span><span style="opacity:.7">Mesi chiari: prima del vostro ingresso</span>`
+    : `<span><i class="dot" style="background:var(--gas)"></i>Gas (Smc)</span><span style="opacity:.7">Mesi chiari: prima del vostro ingresso</span>`;
+  drawFs();
+}
+function drawFs(){
+  const el = $('#fsFig'), ms = fsMonths(), L = fsKind==='luce';
+  if(!ms.length){ el.innerHTML = '<div class="empty">Nessun dato per questo periodo.</div>'; $('#fsInfo').textContent=''; return; }
+  const val = c => L ? c.luce : c.gas, max = Math.max(1, ...ms.map(val)), pmax = Math.max(3, ...ms.map(c=>c.picco||0));
+  const draw = () => { const W = el.clientWidth, H = el.clientHeight, Lp = 36, R = L ? 34 : 8, B = 34, top = 18, bw = (W-Lp-R)/ms.length, sc = (H-B-top)/max, step = niceStep(max); let g = '';
+    for(let v=0; v<=max; v+=step){ const y = H-B-v*sc; g += `<line x1="${Lp}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${Lp-6}" y="${y+4}" text-anchor="end">${num(v)}</text>`; }
+    if(L) for(let k=0;k<=pmax;k++){ const y = H-B-k/pmax*(H-B-top); g += `<text x="${W-R+6}" y="${y+4}" style="fill:#C07A10">${k} kW</text>`; }
+    const pts = []; let lab = '';
+    ms.forEach((c,i) => { const x = Lp+i*bw, w = Math.min(bw*.62, 46), bx = x+(bw-w)/2, prima = c.mese < ENTRATA, on = fsSel===null || fsSel===i, op = (prima?.38:1)*(on?1:.35); let y = H-B;
+      const segs = L ? [[c.f3,'#C9E39E'],[c.f2,'var(--luce)'],[c.f1,'#4E7D1E']] : [[c.gas,'var(--gas)']];
+      if(L && c.f1==null) segs.splice(0,3,[c.luce,'var(--luce)']);
+      for(const [v,col] of segs){ const h = (v||0)*sc; if(h<=0) continue; y -= h; g += `<rect x="${bx}" y="${y}" width="${w}" height="${Math.max(h-1,1)}" rx="3" fill="${col}" opacity="${op}"/>`; }
+      if(bw>26) lab += `<text x="${bx+w/2}" y="${y-5}" paint-order="stroke" stroke="var(--bg)" stroke-width="3" text-anchor="middle" style="fill:var(--ink);font-weight:600;opacity:${prima?.55:1}">${num(val(c))}</text>`;
+      const [yy,mm] = c.mese.split('-'); g += `<text x="${bx+w/2}" y="${H-B+15}" text-anchor="middle" style="${fsSel===i?'fill:var(--ink);font-weight:700':''}">${bw<30?MSS[mm-1][0]:MSS[mm-1]}</text>`;
+      if(mm==='01' || i===0) g += `<text x="${bx+w/2}" y="${H-B+29}" text-anchor="middle" style="font-weight:700">${yy}</text>`;
+      if(c.mese===ENTRATA && i>0) g += `<line x1="${x}" x2="${x}" y1="${top-8}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="4 4"/><text x="${x+4}" y="${top-2}" style="fill:var(--ink);font-weight:600">15 gen: entrati</text>`;
+      if(L && c.picco!=null) pts.push([bx+w/2, H-B-c.picco/pmax*(H-B-top), c.picco]);
+      g += `<rect data-fs="${i}" x="${x}" y="0" width="${bw}" height="${H}" fill="transparent" style="cursor:pointer"/>`; });
+    if(pts.length>1) g += `<polyline fill="none" stroke="#F0A030" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>p[0]+','+p[1]).join(' ')}" pointer-events="none"/>`;
+    pts.forEach(p => g += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--card)" stroke="#F0A030" stroke-width="2.5" pointer-events="none"/>`);
+    g += lab;
+    el.innerHTML = `<svg role="img" aria-label="${L?'Luce':'Gas'}: consumi mese per mese">${g}</svg>`; };
+  draw(); el._ro?.disconnect(); el._ro = new ResizeObserver(draw); el._ro.observe(el);
+  el.onclick = e => { const t = e.target.closest?.('[data-fs]')?.dataset.fs; if(t===undefined) return; fsSel = fsSel===+t ? null : +t; drawFs(); };
+  const tot = ms.filter(c=>c.mese>=ENTRATA).reduce((s,c)=>s+(val(c)||0),0), u = L ? 'kWh' : 'Smc';
+  if(fsSel!==null && ms[fsSel]){ const c = ms[fsSel], [yy,mm] = c.mese.split('-');
+    $('#fsInfo').innerHTML = `<b style="color:var(--ink)">${MS[mm-1]} ${yy}: ${num(val(c),1)} ${u}</b>` + (L && c.f1!=null ? ` · F1 ${num(c.f1)} · F2 ${num(c.f2)} · F3 ${num(c.f3)}` : '') + (L && c.picco!=null ? ` · picco ${num(c.picco,1)} kW` : '') + (c.note ? ' · ' + esc(c.note) : ''); }
+  else $('#fsInfo').textContent = 'Tocca un mese per i dettagli. Dati presi dai grafici delle bollette. Totale dei mesi mostrati da quando siete entrati: ' + num(tot) + ' ' + u + '.';
+}
+$('#fsOpen').onclick = () => openFs(gType);
+document.addEventListener('click', e => { const r = e.target.closest('[data-fsr]'); if(r){ fsRange = r.dataset.fsr; fsSel = null; renderFs(); } });
+
 /* ---------- load from the sheet ---------- */
 function setBills(list){ bills = (list||[]).map(b=>({ ...b, tipo: String(b.tipo||'').toLowerCase(), creato: b.al||'' })).filter(b=>KEYS.includes(b.tipo)); render(); }
 let keyAsked = false;
@@ -688,15 +766,16 @@ async function load(){
     const res = await fetch(c.url + (c.url.includes('?')?'&':'?') + 'k=' + encodeURIComponent(c.key), { signal: ctl.signal, redirect: 'follow' });
     clearTimeout(tm); const data = await res.json();
     if(data.errore){ status('Il foglio ha risposto: ' + data.errore + '. Controlla la chiave nell\'ingranaggio.'); if(!keyAsked){ keyAsked = true; openSettings(); $('#setMsg').textContent = 'La chiave non è giusta: ricontrollala.'; } return; }
-    setBills(data.bollette); store.set('cache', JSON.stringify(data));
+    setBills(data.bollette); if(Array.isArray(data.consumi)) consumi = data.consumi; store.set('cache', JSON.stringify(data));
     checkUpdate(data.app);
     const d = new Date(data.aggiornato||Date.now()); status(''); $('#upd').textContent = 'Aggiornato alle ' + d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   }catch(err){ status('Non riesco a leggere il foglio adesso. Mostro gli ultimi dati scaricati.'); }
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.10';
+const APP_VERSION = '1.11';
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Mese per mese', 'In Grafici, su Luce o Gas, tocca «Mese per mese»: il telefono si gira e vedi tutto l\'anno, con le fasce F1, F2, F3 e il picco di potenza.'],
   ['Dati più protetti', 'La chiave del foglio non è più dentro l\'app: la scrivi una volta dall\'ingranaggio e resta solo sul tuo telefono.'],
   ['Carica una bolletta', 'Tocca il + in basso, scegli il PDF o le foto e compila i dati: finisce nel foglio e il PDF nella cartella su Drive.'],
   ['La bolletta dentro l\'app', 'Aprendo una bolletta vedi subito il PDF, senza uscire dall\'app.'],
@@ -737,7 +816,7 @@ function checkUpdate(app){
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('open')));
 }
 function start(){
-  try{ const c = JSON.parse(store.get('cache')||'null'); if(c?.bollette) setBills(c.bollette); }catch(e){}
+  try{ const c = JSON.parse(store.get('cache')||'null'); if(Array.isArray(c?.consumi)) consumi = c.consumi; if(c?.bollette) setBills(c.bollette); }catch(e){}
   route(); load();
 }
 /* ---------- PIN: chiesto a ogni apertura e dopo 1 minuto in background ---------- */

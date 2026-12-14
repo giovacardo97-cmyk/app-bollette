@@ -37,6 +37,14 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> applicaBarre(scuro));
             }
         }, "AndroidTema");
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void orizzontale(final boolean si) {
+                runOnUiThread(() -> setRequestedOrientation(si
+                        ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+            }
+        }, "AndroidSchermo");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {

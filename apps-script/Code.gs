@@ -51,7 +51,7 @@ function doGet(e) {
       pdf: link
     };
   }).filter(b => b.tipo && (b.importo || b.dal));
-  return json_({ aggiornato: new Date().toISOString(), bollette: bollette, app: app_() });
+  return json_({ aggiornato: new Date().toISOString(), bollette: bollette, app: app_(), consumi: consumi_() });
 }
 
 // Tab "App": in colonna A "Versione", "Link", "Note"; in colonna B i valori.
@@ -67,6 +67,23 @@ function app_() {
     else if (k.startsWith('note') || k.startsWith('novit')) out.note = String(r[1] || '').trim();
   });
   return out;
+}
+
+// Tab "Consumi mensili": il dettaglio mese per mese preso dai grafici delle bollette
+// (luce per fascia F1/F2/F3, picco di potenza, gas). Serve alla vista a schermo intero.
+function consumi_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Consumi mensili');
+  if (!sh || sh.getLastRow() < 2) return [];
+  const v = sh.getDataRange().getValues();
+  const head = v.shift().map(h => String(h).toLowerCase());
+  const c = t => head.findIndex(h => h.indexOf(t) === 0);
+  const n = x => (x === '' || x === null || isNaN(Number(x))) ? null : Number(x);
+  const iM = c('mese'), i1 = c('luce f1'), i2 = c('luce f2'), i3 = c('luce f3'), iL = c('luce tot'), iP = c('picco'), iG = c('gas'), iN = c('note');
+  return v.map(r => {
+    let m = r[iM];
+    m = (m instanceof Date) ? Utilities.formatDate(m, 'Europe/Rome', 'yyyy-MM') : String(m || '').trim().replace('.', '-').slice(0, 7);
+    return { mese: m, f1: n(r[i1]), f2: n(r[i2]), f3: n(r[i3]), luce: n(r[iL]), picco: n(r[iP]), gas: n(r[iG]), note: iN >= 0 ? String(r[iN] || '') : '' };
+  }).filter(x => /^\d{4}-\d{2}$/.test(x.mese));
 }
 
 function json_(o) {
