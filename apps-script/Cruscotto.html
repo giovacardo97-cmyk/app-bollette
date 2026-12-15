@@ -60,7 +60,8 @@ svg text{font-family:inherit;font-size:11px;fill:var(--mut)}
 .sp .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.sp .v small{display:block;font-weight:500;color:var(--mut);font-size:11px}
 .stk{display:flex;height:18px;border-radius:6px;overflow:hidden;background:transparent}
 .stk i{display:block;height:100%}.stk i+i{border-left:2px solid var(--card)}
-.c-fix{background:light-dark(#3B4150,#9AA1B0)}.c-tax{background:light-dark(#C9CDD4,#4A4E57)}.c-alt{background:#F0A030}
+:root{--c-fix:light-dark(#3B4150,#9AA1B0);--c-tax:light-dark(#C9CDD4,#4A4E57);--c-alt:#F0A030}
+.c-fix{background:var(--c-fix)}.c-tax{background:var(--c-tax)}.c-alt{background:var(--c-alt)}
 .spsum{font-size:13px;margin-top:6px;line-height:1.45}.spsum b{font-weight:700}
 .types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tcard{border:0;text-align:left;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:3px;min-height:132px}
@@ -467,7 +468,7 @@ function renderGrafici(){
   else { const r = drawCons($('#figCons'), year, gType); const pc = r.prev.reduce((a,b)=>a+b,0);
     $('#gS1').textContent = (pc>0 ? `${year-1}: ${num(pc,1)} ${t.u}. ` : '') + 'Tocca una barra per euro e consumo, o «Mese per mese» per il dettaglio dalle bollette';
     $('#legCons').innerHTML = `<span><i class="dot" style="background:${t.c}"></i>${year}</span><span><i class="dot" style="background:var(--ghost)"></i>${year-1}</span>`; }
-  $('#fsOpen').hidden = !(gType==='luce' || gType==='gas');
+  $('#fsOpen').hidden = !(gType==='luce' || gType==='gas' || gType==='acqua');
   $('#figUnit').parentElement.style.display = noCons(gType) ? 'none' : '';
   if(!noCons(gType)){ drawUnit($('#figUnit'), list, gType); $('#gS2').textContent = 'Importo totale diviso per il consumo, in €/'+t.u+', bolletta per bolletta'; }
   drawSplit(list, gType);
@@ -758,8 +759,21 @@ async function showPdf(b){
 
 
 /* ---------- consumi mese per mese a schermo intero (dai grafici delle bollette) ---------- */
-let consumi = [], fsKind = 'luce', fsRange = '12', fsSel = null;
+let consumi = [], fsKind = 'luce', fsRange = '12', fsSel = null, fsView = 'costi';
 const ENTRATA = '2026-01';
+// costi mese per mese: ogni bolletta divisa sui suoi mesi in proporzione ai giorni
+function fsCosti(){
+  const by = {};
+  bills.filter(b=>b.tipo===fsKind && hasSplit(b)).forEach(b => { const sp = spread(b), a = pd(b.dal), z = pd(b.al), gg = a&&z&&z>=a ? Math.round((z-a)/864e5)+1 : 30;
+    for(const k in sp){ const o = by[k] || (by[k] = {mese:k, consumo:0, fissi:0, imposte:0, altro:0, tot:0, giorni:0, da:[]}); const f = sp[k]; o.giorni += f*gg;
+      o.consumo += (Number(b.consumoEur)||0)*f; o.fissi += (Number(b.fissiEur)||0)*f; o.imposte += (Number(b.imposteEur)||0)*f; o.altro += (Number(b.altroEur)||0)*f; o.tot += (b.importo||0)*f; o.da.push(b); } });
+  return Object.values(by).sort((a,b)=>a.mese.localeCompare(b.mese));
+}
+function fsRangeOf(list){
+  if(fsRange==='12') return list.slice(-12);
+  if(fsRange==='all') return list;
+  return list.filter(c=>c.mese.startsWith(fsRange));
+}
 function fsMonths(){
   const list = consumi.filter(c => fsKind==='luce' ? c.luce!=null : c.gas!=null).sort((a,b)=>a.mese.localeCompare(b.mese));
   if(fsRange==='12') return list.slice(-12);
@@ -768,27 +782,60 @@ function fsMonths(){
 }
 function openFs(kind){
   fsKind = kind; fsSel = null;
-  if(!consumi.length){ status('Per il dettaglio mese per mese serve lo script del foglio aggiornato (Code.gs nuovo + nuovo deployment).'); return; }
+  if(kind==='acqua' || !consumi.length) fsView = 'costi';
+  if(fsView==='costi' && !fsCosti().length){ status('Per i costi mese per mese serve lo script del foglio aggiornato (Code.gs nuovo + Nuova versione del deployment).'); return; }
+  if(fsView==='consumi' && !consumi.length){ status('Per il dettaglio mese per mese serve lo script del foglio aggiornato (Code.gs nuovo + nuovo deployment).'); return; }
   $('#fsOv').classList.add('on');
   try{ window.AndroidSchermo && window.AndroidSchermo.orizzontale(true); }catch(e){}
   renderFs();
 }
 new MutationObserver(() => { if(!$('#fsOv').classList.contains('on')){ try{ window.AndroidSchermo && window.AndroidSchermo.orizzontale(false); }catch(e){} } }).observe($('#fsOv'), { attributes:true, attributeFilter:['class'] });
 function renderFs(){
+  const nome = T[fsKind].n, puoConsumi = fsKind!=='acqua' && consumi.length;
+  const viewChips = puoConsumi ? [['costi','€ Costi'],['consumi','Consumi']].map(([k,n])=>`<button type="button" class="chip" data-fsv="${k}" aria-pressed="${fsView===k}">${n}</button>`).join('') + '<span style="width:10px"></span>' : '';
+  if(fsView==='costi'){
+    const ys = [...new Set(fsCosti().map(c=>c.mese.slice(0,4)))].sort().reverse();
+    $('#fsT').textContent = nome + ' · costi mese per mese';
+    $('#fsChips').innerHTML = viewChips + [['12','Ultimi 12 mesi'], ...ys.map(y=>[y,y]), ['all','Tutto']].map(([k,n])=>`<button type="button" class="chip" data-fsr="${k}" aria-pressed="${fsRange===k}">${n}</button>`).join('');
+    $('#fsLeg').innerHTML = `<span><i class="dot" style="background:${T[fsKind].c}"></i>Consumo (materia prima e rete a consumo)</span><span><i class="dot c-fix"></i>Quote fisse (paghi anche senza consumare)</span><span><i class="dot c-tax"></i>Imposte e IVA</span>` + (fsCosti().some(c=>c.altro>0.005)?'<span><i class="dot c-alt"></i>Ricalcoli e altre voci</span>':'');
+    drawFsCosti(); return;
+  }
   const ys = [...new Set(consumi.map(c=>c.mese.slice(0,4)))].sort().reverse();
-  $('#fsT').textContent = (fsKind==='luce' ? 'Luce' : 'Gas') + ' · consumi mese per mese';
-  $('#fsChips').innerHTML = [['12','Ultimi 12 mesi'], ...ys.map(y=>[y,y]), ['all','Tutto']].map(([k,n])=>`<button type="button" class="chip" data-fsr="${k}" aria-pressed="${fsRange===k}">${n}</button>`).join('');
+  $('#fsT').textContent = nome + ' · consumi mese per mese';
+  $('#fsChips').innerHTML = viewChips + [['12','Ultimi 12 mesi'], ...ys.map(y=>[y,y]), ['all','Tutto']].map(([k,n])=>`<button type="button" class="chip" data-fsr="${k}" aria-pressed="${fsRange===k}">${n}</button>`).join('');
   const L = fsKind==='luce';
   $('#fsLeg').innerHTML = L
     ? `<span><i class="dot" style="background:#4E7D1E"></i>F1 giorno feriale</span><span><i class="dot" style="background:var(--luce)"></i>F2 sera e sabato</span><span><i class="dot" style="background:#C9E39E"></i>F3 notte e festivi</span><span><i class="dot" style="background:#F0A030"></i>Picco di potenza (kW)</span><span style="opacity:.7">Mesi chiari: prima del vostro ingresso</span>`
     : `<span><i class="dot" style="background:var(--gas)"></i>Gas (Smc)</span><span style="opacity:.7">Mesi chiari: prima del vostro ingresso</span>`;
   drawFs();
 }
+function drawFsCosti(){
+  const el = $('#fsFig'), ms = fsRangeOf(fsCosti()), t = T[fsKind];
+  if(!ms.length){ el.innerHTML = '<div class="empty">Nessuna bolletta con la divisione dei costi in questo periodo.</div>'; $('#fsInfo').textContent=''; return; }
+  const gross = c => c.consumo + c.fissi + c.imposte + Math.max(0,c.altro), max = Math.max(1, ...ms.map(gross));
+  const draw = () => { if(el.clientWidth < 80) return; const W = el.clientWidth, H = el.clientHeight, Lp = 44, R = 8, B = 34, top = 18, bw = (W-Lp-R)/ms.length, sc = (H-B-top)/max, step = niceStep(max); let g = '', lab = '';
+    for(let v=0; v<=max; v+=step){ const y = H-B-v*sc; g += `<line x1="${Lp}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${Lp-6}" y="${y+4}" text-anchor="end">${num(v)} €</text>`; }
+    ms.forEach((c,i) => { const x = Lp+i*bw, w = Math.min(bw*.62, 46), bx = x+(bw-w)/2, on = fsSel===null || fsSel===i, op = on?1:.35; let y = H-B;
+      const segs = [[c.consumo, t.c, ''],[c.fissi,'','c-fix'],[c.imposte,'','c-tax'],[Math.max(0,c.altro),'','c-alt']];
+      for(const [v,col,cl] of segs){ const h = (v||0)*sc; if(h<=0.5) continue; y -= h; g += `<rect class="${cl}" x="${bx}" y="${y}" width="${w}" height="${Math.max(h-1,1)}" rx="3" ${col?`fill="${col}"`:''} style="opacity:${op}${cl?';fill:var(--'+cl+')':''}"/>`; }
+      if(bw>30) lab += `<text x="${bx+w/2}" y="${y-5}" paint-order="stroke" stroke="var(--bg)" stroke-width="3" text-anchor="middle" style="fill:var(--ink);font-weight:600">${num(c.tot)} €</text>`;
+      const [yy,mm] = c.mese.split('-'); g += `<text x="${bx+w/2}" y="${H-B+15}" text-anchor="middle" style="${fsSel===i?'fill:var(--ink);font-weight:700':''}">${bw<30?MSS[mm-1][0]:MSS[mm-1]}</text>`;
+      if(mm==='01' || i===0) g += `<text x="${bx+w/2}" y="${H-B+29}" text-anchor="middle" style="font-weight:700">${yy}</text>`;
+      g += `<rect data-fs="${i}" x="${x}" y="0" width="${bw}" height="${H}" fill="transparent" style="cursor:pointer"/>`; });
+    el.innerHTML = `<svg role="img" aria-label="${esc(t.n)}: costi mese per mese">${g}${lab}</svg>`; };
+  draw(); el._ro?.disconnect(); el._ro = new ResizeObserver(draw); el._ro.observe(el);
+  el.onclick = e => { const v = e.target.closest?.('[data-fs]')?.dataset.fs; if(v===undefined) return; fsSel = fsSel===+v ? null : +v; drawFsCosti(); };
+  const pc = (v,d) => d ? ' (' + Math.round(100*v/d) + '%)' : '';
+  if(fsSel!==null && ms[fsSel]){ const c = ms[fsSel], [yy,mm] = c.mese.split('-'), d = gross(c);
+    $('#fsInfo').innerHTML = `<b style="color:var(--ink)">${MS[mm-1]} ${yy}: ${esc(eur(c.tot))}</b> · consumo ${esc(eur(c.consumo))}${pc(c.consumo,d)} · quote fisse ${esc(eur(c.fissi))}${pc(c.fissi,d)} · imposte ${esc(eur(c.imposte))}` + (Math.abs(c.altro)>0.005 ? ` · ${c.altro<0?'rimborsi':'altre voci'} ${esc(eur(c.altro))}` : '') + ` · dalla bolletta ${c.da.map(b=>esc(periodLbl(b))).join(', ')}`; }
+  else { const s = k => ms.reduce((a,c)=>a+c[k],0), d = ms.reduce((a,c)=>a+gross(c),0), n = ms.length, mesiPieni = Math.max(1, s('giorni')/30.44);
+    $('#fsInfo').innerHTML = `Nei ${n} mesi mostrati: consumo <b style="color:var(--ink)">${esc(eur(s('consumo')))}</b>${pc(s('consumo'),d)}, quote fisse <b style="color:var(--ink)">${esc(eur(s('fissi')))}</b>${pc(s('fissi'),d)}, cioè circa ${esc(eur(s('fissi')/mesiPieni))} al mese anche senza consumare. Ogni bolletta è divisa sui suoi mesi. Tocca un mese per il dettaglio.`; }
+}
 function drawFs(){
   const el = $('#fsFig'), ms = fsMonths(), L = fsKind==='luce';
   if(!ms.length){ el.innerHTML = '<div class="empty">Nessun dato per questo periodo.</div>'; $('#fsInfo').textContent=''; return; }
   const val = c => L ? c.luce : c.gas, max = Math.max(1, ...ms.map(val)), pmax = Math.max(3, ...ms.map(c=>c.picco||0));
-  const draw = () => { const W = el.clientWidth, H = el.clientHeight, Lp = 36, R = L ? 34 : 8, B = 34, top = 18, bw = (W-Lp-R)/ms.length, sc = (H-B-top)/max, step = niceStep(max); let g = '';
+  const draw = () => { if(el.clientWidth < 80) return; const W = el.clientWidth, H = el.clientHeight, Lp = 36, R = L ? 34 : 8, B = 34, top = 18, bw = (W-Lp-R)/ms.length, sc = (H-B-top)/max, step = niceStep(max); let g = '';
     for(let v=0; v<=max; v+=step){ const y = H-B-v*sc; g += `<line x1="${Lp}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${Lp-6}" y="${y+4}" text-anchor="end">${num(v)}</text>`; }
     if(L) for(let k=0;k<=pmax;k++){ const y = H-B-k/pmax*(H-B-top); g += `<text x="${W-R+6}" y="${y+4}" style="fill:#C07A10">${k} kW</text>`; }
     const pts = []; let lab = '';
@@ -814,7 +861,8 @@ function drawFs(){
   else $('#fsInfo').textContent = 'Tocca un mese per i dettagli. Dati presi dai grafici delle bollette. Totale dei mesi mostrati da quando siete entrati: ' + num(tot) + ' ' + u + '.';
 }
 $('#fsOpen').onclick = () => openFs(gType);
-document.addEventListener('click', e => { const r = e.target.closest('[data-fsr]'); if(r){ fsRange = r.dataset.fsr; fsSel = null; renderFs(); } });
+document.addEventListener('click', e => { const r = e.target.closest('[data-fsr]'); if(r){ fsRange = r.dataset.fsr; fsSel = null; renderFs(); return; }
+  const v = e.target.closest('[data-fsv]'); if(v){ fsView = v.dataset.fsv; fsSel = null; renderFs(); } });
 
 /* ---------- load from the sheet ---------- */
 function setBills(list){ bills = (list||[]).map(b=>({ ...b, tipo: String(b.tipo||'').toLowerCase(), creato: b.al||'' })).filter(b=>KEYS.includes(b.tipo)); render(); }
@@ -835,9 +883,10 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.13';
+const APP_VERSION = '1.14';
 $('#verFoot').textContent = 'Le mie bollette · cruscotto · Versione ' + APP_VERSION; $('#verSet').textContent = APP_VERSION;
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Costi mese per mese', 'In Grafici tocca «Mese per mese» (luce, gas e acqua): il telefono si gira e vedi ogni mese diviso tra consumo, quote fisse e imposte. Le fasce orarie restano nel tasto «Consumi».'],
   ['Consumo o costi fissi?', 'In Grafici, per luce, gas e acqua, ogni bolletta è divisa tra quello che paghi per i consumi, le quote fisse e le imposte. Lo trovi anche aprendo una bolletta.'],
   ['Versione in fondo', 'In fondo a ogni schermata trovi scritta la versione dell\'app che hai installato.'],
   ['Mese per mese', 'In Grafici, su Luce o Gas, tocca «Mese per mese»: il telefono si gira e vedi tutto l\'anno, con le fasce F1, F2, F3 e il picco di potenza.'],
