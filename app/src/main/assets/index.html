@@ -14,9 +14,9 @@
    TYPE Plus Jakarta Sans throughout
    LAYOUT phone: one column, dark pill nav at the bottom; laptop: chart + cards left, deadlines right */
 :root{color-scheme:light dark;--bg:light-dark(#F2F3F5,#0E0F12);--card:light-dark(#FFFFFF,#1A1C21);--ink:light-dark(#16181D,#EEF0F3);--mut:light-dark(#5F6470,#A3A8B3);--line:light-dark(#E3E5E8,#2A2D33);--ghost:light-dark(#DADDE2,#33363D);--nav:#16181D;
---luce:#8BC34A;--gas:#E5484D;--acqua:#3BA0E0;--tari:light-dark(#2F6B4F,#4E9C74);--extra:light-dark(#7C5CE0,#A48CF5);
---luceP:light-dark(#E4F5C8,#24301A);--gasP:light-dark(#FCE3E3,#3A1E20);--acquaP:light-dark(#DCEEFB,#16293A);--tariP:light-dark(#D6E5DC,#1C2D24);--extraP:light-dark(#ECE6FD,#262038);
---luceT:light-dark(#3F4A2A,#C9E3A8);--gasT:light-dark(#6B2A2D,#F3B7B9);--acquaT:light-dark(#1F4A66,#A9D3F0);--tariT:light-dark(#1E3D2E,#B5D6C3);--extraT:light-dark(#3D2C7A,#D2C6FA)}
+--luce:#FFC400;--gas:#FF3B5C;--acqua:#0A9CFF;--tari:#00B386;--extra:#8B5CF6;
+--luceP:light-dark(#FFF3CC,#4C411A);--gasP:light-dark(#FFD8DE,#4C232E);--acquaP:light-dark(#CEEBFF,#163852);--tariP:light-dark(#CCF0E7,#143D37);--extraP:light-dark(#E8DEFD,#332A50);
+--luceT:light-dark(#614A00,#FFE48C);--gasT:light-dark(#611623,#FFA7B6);--acquaT:light-dark(#043B61,#91D2FF);--tariT:light-dark(#004433,#8CDDC9);--extraT:light-dark(#35235D,#CBB6FB)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -60,7 +60,7 @@ svg text{font-family:inherit;font-size:11px;fill:var(--mut)}
 .sp .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.sp .v small{display:block;font-weight:500;color:var(--mut);font-size:11px}
 .stk{display:flex;height:18px;border-radius:6px;overflow:hidden;background:transparent}
 .stk i{display:block;height:100%}.stk i+i{border-left:2px solid var(--card)}
-:root{--c-fix:light-dark(#3B4150,#9AA1B0);--c-tax:light-dark(#C9CDD4,#4A4E57);--c-alt:#F0A030}
+:root{--c-fix:light-dark(#3B4150,#9AA1B0);--c-tax:light-dark(#C9CDD4,#4A4E57);--c-alt:#FF7A1A}
 .c-fix{background:var(--c-fix)}.c-tax{background:var(--c-tax)}.c-alt{background:var(--c-alt)}
 .spsum{font-size:13px;margin-top:6px;line-height:1.45}.spsum b{font-weight:700}
 .types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -86,8 +86,8 @@ svg text{font-family:inherit;font-size:11px;fill:var(--mut)}
 .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
 nav.pill{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--nav);border-radius:36px;padding:8px;display:flex;gap:6px;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 nav.pill a,nav.pill button{width:54px;height:54px;border-radius:27px;border:0;background:transparent;display:grid;place-items:center;color:#fff}
-nav.pill [aria-current=page]{background:var(--luce);color:#16181D}
-nav.pill .up-btn{background:#fff;color:#16181D}
+nav.pill [aria-current=page]{background:#fff;color:#16181D}
+nav.pill .up-btn{background:transparent;color:#fff;box-shadow:inset 0 0 0 2.5px #fff}
 .view{display:none}.view.on{display:block}
 .overlay{position:fixed;inset:0;background:rgba(10,11,14,.55);z-index:10;display:none;align-items:flex-end;justify-content:center}
 .overlay.on{display:flex}
@@ -130,7 +130,7 @@ input[type=search]{height:44px;border-radius:22px;border:0;background:var(--card
 .chip[aria-pressed=true] .dot{box-shadow:0 0 0 2px var(--bg)}
 nav.pill{background:var(--navBg);border:1px solid var(--navLine);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 6px light-dark(rgba(242,243,245,.6),rgba(14,15,18,.6))}
 nav.pill a,nav.pill button{opacity:.78;transition:background .2s,opacity .2s}
-nav.pill [aria-current=page]{opacity:1;box-shadow:0 0 0 2px var(--navBg),0 0 0 4px var(--luce)}
+nav.pill [aria-current=page]{opacity:1}
 nav.pill .up-btn{opacity:1}
 body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;pointer-events:none;z-index:4;background:linear-gradient(to bottom,transparent,var(--bg) 70%)}
 
@@ -788,7 +788,7 @@ function renderFs(){
   $('#fsChips').innerHTML = viewChips + [['12','Ultimi 12 mesi'], ...ys.map(y=>[y,y]), ['all','Tutto']].map(([k,n])=>`<button type="button" class="chip" data-fsr="${k}" aria-pressed="${fsRange===k}">${n}</button>`).join('');
   const L = fsKind==='luce';
   $('#fsLeg').innerHTML = L
-    ? `<span><i class="dot" style="background:#4E7D1E"></i>F1 giorno feriale</span><span><i class="dot" style="background:var(--luce)"></i>F2 sera e sabato</span><span><i class="dot" style="background:#C9E39E"></i>F3 notte e festivi</span><span><i class="dot" style="background:#F0A030"></i>Picco di potenza (kW)</span><span style="opacity:.7">Mesi chiari: prima del vostro ingresso</span>`
+    ? `<span><i class="dot" style="background:#B38600"></i>F1 giorno feriale</span><span><i class="dot" style="background:var(--luce)"></i>F2 sera e sabato</span><span><i class="dot" style="background:#FFE38A"></i>F3 notte e festivi</span><span><i class="dot" style="background:#F0A030"></i>Picco di potenza (kW)</span><span style="opacity:.7">Mesi chiari: prima del vostro ingresso</span>`
     : `<span><i class="dot" style="background:var(--gas)"></i>Gas (Smc)</span><span style="opacity:.7">Mesi chiari: prima del vostro ingresso</span>`;
   drawFs();
 }
@@ -820,10 +820,10 @@ function drawFs(){
   const val = c => L ? c.luce : c.gas, max = Math.max(1, ...ms.map(val)), pmax = Math.max(3, ...ms.map(c=>c.picco||0));
   const draw = () => { if(el.clientWidth < 80) return; const W = el.clientWidth, H = el.clientHeight, Lp = 36, R = L ? 34 : 8, B = 34, top = 18, bw = (W-Lp-R)/ms.length, sc = (H-B-top)/max, step = niceStep(max); let g = '';
     for(let v=0; v<=max; v+=step){ const y = H-B-v*sc; g += `<line x1="${Lp}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${Lp-6}" y="${y+4}" text-anchor="end">${num(v)}</text>`; }
-    if(L) for(let k=0;k<=pmax;k++){ const y = H-B-k/pmax*(H-B-top); g += `<text x="${W-R+6}" y="${y+4}" style="fill:#C07A10">${k} kW</text>`; }
+    if(L) for(let k=0;k<=pmax;k++){ const y = H-B-k/pmax*(H-B-top); g += `<text x="${W-R+6}" y="${y+4}" style="fill:#FF3B5C">${k} kW</text>`; }
     const pts = []; let lab = '';
     ms.forEach((c,i) => { const x = Lp+i*bw, w = Math.min(bw*.62, 46), bx = x+(bw-w)/2, prima = c.mese < ENTRATA, on = fsSel===null || fsSel===i, op = (prima?.38:1)*(on?1:.35); let y = H-B;
-      const segs = L ? [[c.f3,'#C9E39E'],[c.f2,'var(--luce)'],[c.f1,'#4E7D1E']] : [[c.gas,'var(--gas)']];
+      const segs = L ? [[c.f3,'#FFE38A'],[c.f2,'var(--luce)'],[c.f1,'#B38600']] : [[c.gas,'var(--gas)']];
       if(L && c.f1==null) segs.splice(0,3,[c.luce,'var(--luce)']);
       for(const [v,col] of segs){ const h = (v||0)*sc; if(h<=0) continue; y -= h; g += `<rect x="${bx}" y="${y}" width="${w}" height="${Math.max(h-1,1)}" rx="3" fill="${col}" opacity="${op}"/>`; }
       if(bw>26) lab += `<text x="${bx+w/2}" y="${y-5}" paint-order="stroke" stroke="var(--bg)" stroke-width="3" text-anchor="middle" style="fill:var(--ink);font-weight:600;opacity:${prima?.55:1}">${num(val(c))}</text>`;
@@ -866,9 +866,12 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.21';
 $('#verFoot').textContent = 'Le mie bollette · Versione ' + APP_VERSION; $('#verSet').textContent = APP_VERSION;
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Colori nuovi', 'Luce, gas, acqua, TARI ed Extra hanno colori più vivaci, che si distinguono meglio nei grafici.'],
+  ['Barra in basso', 'La voce scelta è evidenziata in bianco e il + ha solo un anello.'],
+  ['Icona nuova', 'L\'icona ora è uno squircle viola scuro con le quattro utenze.'],
   ['Logo libero', 'In alto il logo non è più dentro un riquadro: si vedono solo i quattro quadratini su fondo trasparente.'],
   ['Nuovo logo', 'L\'app ha un logo nuovo: luce, gas, acqua e TARI nei loro colori. Toccalo in alto per cambiare tema, come prima.'],
   ['Costi mese per mese', 'In Grafici tocca «Mese per mese» (luce, gas e acqua): il telefono si gira e vedi ogni mese diviso tra consumo, quote fisse e imposte. Le fasce orarie restano nel tasto «Consumi».'],
