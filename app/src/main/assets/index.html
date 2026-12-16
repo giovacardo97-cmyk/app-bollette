@@ -159,7 +159,10 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 .paybox .payrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .paybox .payrow[hidden]{display:none}
 .paybox input[type=date]{height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px;margin-left:6px;font:inherit;font-weight:600;color:inherit}
-.hbtns{display:flex;gap:8px;align-items:center}
+.hbtns{display:flex;gap:8px;align-items:center;flex:none}
+/* intestazione 2.2: icona in riga col titolo, ora sotto, freccia che gira mentre aggiorna */
+header .brand{gap:10px}header h1{white-space:nowrap;font-size:clamp(21px,6vw,32px)}header #upd{font-size:12px;margin-top:2px;white-space:nowrap}
+#refresh.spin svg{animation:giro .8s linear infinite}@keyframes giro{to{transform:rotate(360deg)}}
 .btn.icon{width:44px;padding:0;justify-content:center}
 .files{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .files div{background:var(--card);border-radius:12px;padding:8px 12px;font-size:13px;display:flex;justify-content:space-between;gap:10px}
@@ -184,8 +187,8 @@ form.f [hidden]{display:none}
 <body>
 <div class="wrap">
 <header>
-<div class="brand"><div class="logo" id="logo" role="button" tabindex="0"></div><div><div class="sub" id="upd">Bollette e spese di casa</div><h1>Le mie bollette</h1></div></div>
-<div class="hbtns"><button class="btn ghost icon" id="setBtn" type="button" aria-label="Impostazioni"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn" id="refresh" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Aggiorna</button></div>
+<div class="brand"><div class="logo" id="logo" role="button" tabindex="0"></div><div><h1>Le mie bollette</h1><div class="sub" id="upd">Bollette e spese di casa</div></div></div>
+<div class="hbtns"><button class="btn ghost icon" id="setBtn" type="button" aria-label="Impostazioni"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn ghost icon" id="refresh" type="button" aria-label="Aggiorna"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button></div>
 </header>
 <div id="status" class="note" style="display:none;margin-bottom:14px"></div>
 
@@ -855,22 +858,24 @@ let keyAsked = false;
 async function load(){
   const c = cfg();
   if(!c.url || !c.key){ status('Scrivi la chiave del foglio: tocca l\'ingranaggio in alto.'); if(!keyAsked){ keyAsked = true; openSettings(); $('#setMsg').textContent = 'Incolla la chiave che trovi nello script del foglio (riga CHIAVE).'; } return; }
-  status('Aggiorno dal foglio…');
+  const upd = $('#upd'), prima = upd.textContent; upd.textContent = 'Aggiorno…'; $('#refresh').classList.add('spin'); status('');
   try{
     const ctl = new AbortController(); const tm = setTimeout(()=>ctl.abort(), 20000);
     const res = await fetch(c.url + (c.url.includes('?')?'&':'?') + 'k=' + encodeURIComponent(c.key), { signal: ctl.signal, redirect: 'follow' });
     clearTimeout(tm); const data = await res.json();
-    if(data.errore){ status('Il foglio ha risposto: ' + data.errore + '. Controlla la chiave nell\'ingranaggio.'); if(!keyAsked){ keyAsked = true; openSettings(); $('#setMsg').textContent = 'La chiave non è giusta: ricontrollala.'; } return; }
+    if(data.errore){ upd.textContent = prima; status('Il foglio ha risposto: ' + data.errore + '. Controlla la chiave nell\'ingranaggio.'); if(!keyAsked){ keyAsked = true; openSettings(); $('#setMsg').textContent = 'La chiave non è giusta: ricontrollala.'; } return; }
     setBills(data.bollette); if(Array.isArray(data.consumi)) consumi = data.consumi; store.set('cache', JSON.stringify(data));
     checkUpdate(data.app);
     const d = new Date(data.aggiornato||Date.now()); status(''); $('#upd').textContent = 'Aggiornato alle ' + d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-  }catch(err){ status('Non riesco a leggere il foglio adesso. Mostro gli ultimi dati scaricati.'); }
+  }catch(err){ upd.textContent = prima; status('Non riesco a leggere il foglio adesso. Mostro gli ultimi dati scaricati.'); }
+  finally{ setTimeout(()=>$('#refresh').classList.remove('spin'), 600); }
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 $('#verFoot').textContent = 'Le mie bollette · Versione ' + APP_VERSION; $('#verSet').textContent = APP_VERSION;
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Intestazione nuova', 'Icona e titolo sulla stessa riga. Per aggiornare tocca la freccia: gira mentre legge il foglio e sotto il titolo vedi l\'ora dell\'ultimo aggiornamento.'],
   ['Tocchi puliti', 'Toccando i tasti non compare più il riquadro azzurro: il tasto si rimpicciolisce un attimo.'],
   ['Colori nuovi', 'Luce, gas, acqua, TARI ed Extra hanno colori più vivaci, che si distinguono meglio nei grafici.'],
   ['Barra in basso', 'La voce scelta è evidenziata in bianco e il + ha solo un anello.'],
@@ -923,7 +928,7 @@ function checkUpdate(app){
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('open')));
 }
 function start(){
-  try{ const c = JSON.parse(store.get('cache')||'null'); if(Array.isArray(c?.consumi)) consumi = c.consumi; if(c?.bollette) setBills(c.bollette); }catch(e){}
+  try{ const c = JSON.parse(store.get('cache')||'null'); if(Array.isArray(c?.consumi)) consumi = c.consumi; if(c?.bollette) setBills(c.bollette); if(c?.aggiornato) $('#upd').textContent = 'Aggiornato alle ' + new Date(c.aggiornato).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
   route(); load();
 }
 /* ---------- PIN: chiesto a ogni apertura e dopo 1 minuto in background ---------- */
