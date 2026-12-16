@@ -866,9 +866,10 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.14';
+const APP_VERSION = '1.15';
 $('#verFoot').textContent = 'Le mie bollette · Versione ' + APP_VERSION; $('#verSet').textContent = APP_VERSION;
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Nuovo logo', 'L\'app ha un logo nuovo: luce, gas, acqua e TARI nei loro colori. Toccalo in alto per cambiare tema, come prima.'],
   ['Costi mese per mese', 'In Grafici tocca «Mese per mese» (luce, gas e acqua): il telefono si gira e vedi ogni mese diviso tra consumo, quote fisse e imposte. Le fasce orarie restano nel tasto «Consumi».'],
   ['Consumo o costi fissi?', 'In Grafici, per luce, gas e acqua, ogni bolletta è divisa tra quello che paghi per i consumi, le quote fisse e le imposte. Lo trovi anche aprendo una bolletta.'],
   ['Versione in fondo', 'In fondo a ogni schermata trovi scritta la versione dell\'app che hai installato.'],
