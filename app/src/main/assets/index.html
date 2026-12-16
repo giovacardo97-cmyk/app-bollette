@@ -18,7 +18,9 @@
 --luceP:light-dark(#FFF3CC,#4C411A);--gasP:light-dark(#FFD8DE,#4C232E);--acquaP:light-dark(#CEEBFF,#163852);--tariP:light-dark(#CCF0E7,#143D37);--extraP:light-dark(#E8DEFD,#332A50);
 --luceT:light-dark(#614A00,#FFE48C);--gasT:light-dark(#611623,#FFA7B6);--acquaT:light-dark(#043B61,#91D2FF);--tariT:light-dark(#004433,#8CDDC9);--extraT:light-dark(#35235D,#CBB6FB)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+/* niente riquadro azzurro al tocco: al suo posto il tasto si rimpicciolisce un attimo */
+button,a,.chip,[role=button]{transition:transform .12s}button:active,a:active,.chip:active,[role=button]:active{transform:scale(.94)}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
 button,input,select{font:inherit;color:inherit}
@@ -866,9 +868,10 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.1';
 $('#verFoot').textContent = 'Le mie bollette · Versione ' + APP_VERSION; $('#verSet').textContent = APP_VERSION;
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Tocchi puliti', 'Toccando i tasti non compare più il riquadro azzurro: il tasto si rimpicciolisce un attimo.'],
   ['Colori nuovi', 'Luce, gas, acqua, TARI ed Extra hanno colori più vivaci, che si distinguono meglio nei grafici.'],
   ['Barra in basso', 'La voce scelta è evidenziata in bianco e il + ha solo un anello.'],
   ['Icona nuova', 'L\'icona ora è uno squircle viola scuro con le quattro utenze.'],
