@@ -866,7 +866,7 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '1.16';
+const APP_VERSION = '1.2';
 $('#verFoot').textContent = 'Le mie bollette · Versione ' + APP_VERSION; $('#verSet').textContent = APP_VERSION;
 const NOVITA = { ver: APP_VERSION, voci: [
   ['Logo libero', 'In alto il logo non è più dentro un riquadro: si vedono solo i quattro quadratini su fondo trasparente.'],
@@ -900,8 +900,9 @@ function showNovita(force){
   el.querySelector('.nok').onclick = close; el.onclick = e => { if(e.target === el) close(); };
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('open')));
 }
-function verCmp(a,b){ a=String(a).trim().split(/[.,]/).map(n=>parseInt(n)||0); b=String(b).trim().split(/[.,]/).map(n=>parseInt(n)||0);
-  for(let i=0;i<Math.max(a.length,b.length);i++){ const d=(a[i]||0)-(b[i]||0); if(d) return d>0?1:-1; } return 0; }
+// Versioni come numeri decimali: 1.15 < 1.2 < 1.21 < 1.3 (e 1.2 = 1.20)
+function verCmp(a,b){ const p = v => { const [M,m=''] = String(v).trim().replace(',', '.').split('.'); return [parseInt(M)||0, parseFloat('0.' + (m.replace(/\D/g,'')||'0'))]; };
+  const x = p(a), y = p(b); return x[0] !== y[0] ? (x[0] > y[0] ? 1 : -1) : (x[1] === y[1] ? 0 : (x[1] > y[1] ? 1 : -1)); }
 let updSkipped = false;
 function checkUpdate(app){
   if(window.CRUSCOTTO) return;
