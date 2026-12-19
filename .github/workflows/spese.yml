@@ -1,0 +1,46 @@
+name: Costruisci APK Spese di casa
+# App "SPESE DI CASA" (spese + bollette): progetto separato nella cartella spese-di-casa.
+# L'app Bollette 2.2 resta com'è e si costruisce solo con apk.yml dal branch main.
+on:
+  push:
+    branches: [spese-di-casa]
+    paths: ['spese-di-casa/**', '.github/workflows/spese.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spese-di-casa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Keystore
+        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > $RUNNER_TEMP/casa.keystore
+      - name: Configurazione
+        env:
+          # L'indirizzo dello script del nuovo foglio si scrive nell'app (ingranaggio), come la chiave.
+          # Stesso PIN dell'app Bollette.
+          PIN_HASH: 34c2aab8a6c93b8fac6d53e8e22270d238a480427a942433963a54338c3e6b4b
+        run: |
+          printf 'window.APP_CONFIG = { url: "", key: "", pin: "%s" };\n' "$PIN_HASH" > app/src/main/assets/config.js
+      - name: Build
+        env:
+          VERSION_CODE: '${{ github.run_number }}'
+          KEYSTORE_FILE: '${{ runner.temp }}/casa.keystore'
+          KEYSTORE_PASS: '${{ secrets.KEYSTORE_PASS }}'
+        run: gradle :app:assembleRelease --no-daemon
+      - run: cp app/build/outputs/apk/release/app-release.apk SpeseDiCasa-3.0.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: SpeseDiCasa-apk, path: spese-di-casa/SpeseDiCasa-3.0.apk }
+      - name: Pubblica la versione
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "spese-v3.0-${{ github.run_number }}" SpeseDiCasa-3.0.apk --repo "${{ github.repository }}" \
+            --target spese-di-casa --title "Spese di casa 3.0 (${{ github.run_number }})" \
+            --notes "APK dell'app SPESE DI CASA (spese + bollette). Non sostituisce l'app Bollette 2.2." --prerelease --latest=false
