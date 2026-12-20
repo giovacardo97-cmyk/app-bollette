@@ -7,7 +7,7 @@ android {
         minSdk 24
         targetSdk 34
         versionCode (System.getenv('VERSION_CODE') ? System.getenv('VERSION_CODE').toInteger() : 1)
-        versionName '3.1'
+        versionName '3.2'
     }
     signingConfigs {
         casa {
