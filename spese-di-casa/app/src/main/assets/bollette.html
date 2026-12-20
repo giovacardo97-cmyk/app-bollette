@@ -528,7 +528,9 @@ function payBoxHtml(b){
 function wirePay(save){
   const f = $('#payForm');
   if(f){
-    $('#payBtn').onclick = () => { $('#payBtn').style.display = 'none'; f.querySelector('.payrow').hidden = false; $('#payDate').value = iso(new Date()); $('#payOk').focus(); };
+    if(INCASSATA && window.parent.pagaBolletta && window._billAperta){ const b = window._billAperta;
+      $('#payBtn').onclick = () => { $('#vwOv').classList.remove('on'); window.parent.pagaBolletta(b); }; }
+    else $('#payBtn').onclick = () => { $('#payBtn').style.display = 'none'; f.querySelector('.payrow').hidden = false; $('#payDate').value = iso(new Date()); $('#payOk').focus(); };
     $('#payDate').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); f.requestSubmit(); } });
     f.onsubmit = async e => { e.preventDefault(); const v = $('#payDate').value || iso(new Date()); $('#payOk').disabled = true; $('#payMsg').textContent = 'Salvo…';
       try{ await save(true, v); }catch(err){ $('#payOk').disabled = false; $('#payMsg').textContent = err.message || 'Non riesco a salvare, riprova.'; } };
@@ -594,6 +596,7 @@ function openBill(id){
       try{ await post({ azione:'elimina', id:b.id }); bills = bills.filter(x=>x.id!==b.id); $('#vwOv').classList.remove('on'); render(); load(); }
       catch(err){ $('#vDelBox').innerHTML = `<span class="err">${esc(err.message)}</span>`; $('#vDel').style.display = ''; } }; };
   if(pdf) showPdf(b);
+  window._billAperta = b;
   wirePay(async (paid, date) => {
     const c = cfg(); if(!c.url) throw new Error('Collega prima il foglio dall\'ingranaggio.');
     const url = c.url + (c.url.includes('?')?'&':'?') + 'k=' + encodeURIComponent(c.key) + '&azione=' + (paid?'paga':'annulla') + '&id=' + encodeURIComponent(b.id) + '&data=' + encodeURIComponent(date);

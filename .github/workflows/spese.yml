@@ -35,12 +35,12 @@ jobs:
           KEYSTORE_FILE: '${{ runner.temp }}/casa.keystore'
           KEYSTORE_PASS: '${{ secrets.KEYSTORE_PASS }}'
         run: gradle :app:assembleRelease --no-daemon
-      - run: cp app/build/outputs/apk/release/app-release.apk SpeseDiCasa-3.0.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk SpeseDiCasa.apk
       - uses: actions/upload-artifact@v4
-        with: { name: SpeseDiCasa-apk, path: spese-di-casa/SpeseDiCasa-3.0.apk }
+        with: { name: SpeseDiCasa-apk, path: spese-di-casa/SpeseDiCasa.apk }
       - name: Pubblica la versione
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release create "spese-v3.0-${{ github.run_number }}" SpeseDiCasa-3.0.apk --repo "${{ github.repository }}" \
-            --target spese-di-casa --title "Spese di casa 3.0 (${{ github.run_number }})" \
+          gh release create "spese-v3.1-${{ github.run_number }}" SpeseDiCasa.apk --repo "${{ github.repository }}" \
+            --target spese-di-casa --title "Spese di casa 3.1 (${{ github.run_number }})" \
             --notes "APK dell'app SPESE DI CASA (spese + bollette). Non sostituisce l'app Bollette 2.2." --prerelease --latest=false

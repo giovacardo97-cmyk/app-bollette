@@ -1,4 +1,4 @@
-# SPESE DI CASA 3.0
+# SPESE DI CASA 3.1
 
 App Android unica per le spese divise tra Giovanni e Simona e per le bollette.
 È un progetto separato: l'app **Bollette 2.2** (cartella `app/` del repository, branch `main`)

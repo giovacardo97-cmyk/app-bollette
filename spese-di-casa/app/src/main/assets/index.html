@@ -167,6 +167,16 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 .embedBox{min-height:480px;height:calc(100dvh - 150px);border-radius:24px;overflow:hidden}
 .embedBox iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
 body.nofade{padding-bottom:0}
+.due{background:var(--card);border-radius:24px;padding:16px 16px 10px;margin-bottom:16px;border:2px solid var(--casa)}
+.due h2{display:flex;align-items:center;gap:8px}
+.due h2 span{background:var(--casa);color:#16181D;font-size:12px;font-weight:800;border-radius:10px;padding:1px 8px}
+.due .bl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.due .bl:first-of-type{border-top:0}
+.due .bl .t{flex:1}.due .bl .t div:first-child{font-weight:700;font-size:15px}
+.due .bl .t div+div{font-size:12.5px;color:var(--mut)}
+.due .bl .t .late{color:var(--owe);font-weight:700}
+.due .bl .v{font-weight:800;font-size:16px;white-space:nowrap;text-align:right}
+.due .bl .btn{height:38px;padding:0 14px;font-size:13px}
 #refresh.spin svg{animation:giro 1s linear infinite}@keyframes giro{to{transform:rotate(360deg)}}
 .hbtns{display:flex;gap:8px;align-items:center}
 .btn.icon{width:44px;padding:0;justify-content:center}
@@ -206,6 +216,7 @@ body.nofade{padding-bottom:0}
 
 <!-- HOME SPESE -->
 <section class="view" id="v-spese">
+<div id="dueBox"></div>
 <div class="grid two">
 <div class="grid" style="gap:12px">
 <div class="hero">
@@ -539,6 +550,7 @@ function rowHtml(x, plain){
 
 /* ---------- HOME ---------- */
 function renderSpese(){
+  renderDue();
   const b = balances(), me = b[ME], O = PEOPLE[other(ME)];
   $('#hBal').innerHTML = (!loaded ? 'Carico…' : Math.abs(me)<0.005 ? 'Tra voi siete <b class="l">in pari</b>' : me<0 ? `Devi <b class="o">${eur(-me)}</b> a ${esc(O)}` : `${esc(O)} ti deve <b class="l">${eur(me)}</b>`) + ' <span aria-hidden="true">›</span>';
   const cy = today.getFullYear(), cm = today.getMonth(); const inM = x => { const [y,m] = ym(x.data); return y===cy && m===cm && x.tipo!=='pagamento'; };
@@ -681,7 +693,7 @@ function render(){
   document.body.classList.toggle('nofade', view==='bollette');
   if(view==='spese') renderSpese(); else if(view==='analisi') renderAnalisi(); else if(view==='saldi') renderSaldi(); else mountBollette();
 }
-function route(){ const h = location.hash.slice(1); view = ['spese','analisi','saldi','bollette'].includes(h) ? h : 'spese'; render(); }
+function route(){ const h = location.hash.slice(1); if(view==='bollette' && h!=='bollette') loadBills(); view = ['spese','analisi','saldi','bollette'].includes(h) ? h : 'spese'; render(); }
 window.addEventListener('hashchange', route);
 
 /* l'app bollette 2.2, dentro questa pagina, sullo stesso foglio */
@@ -692,20 +704,22 @@ function mountBollette(){
 
 /* ---------- aggiungi / modifica ---------- */
 let form = null;
-function openAdd(x){
-  const base = x ? JSON.parse(JSON.stringify(x)) : {tipo:'spesa', cat:'generali', pagatoDa:ME, data:iso(new Date()), descr:'', importo:null, note:'', ripeti:0};
+function openAdd(x, pre){
+  const base = x ? JSON.parse(JSON.stringify(x)) : {tipo:'spesa', cat:'generali', pagatoDa:ME, data:iso(new Date()), descr:'', importo:null, note:'', ripeti:0, ...(pre||{})};
   let split = 'eq';
   if(x){ const q = x.quote||{}, a = q[IDS[0]]||0, b2 = q[IDS[1]]||0;
     if(Math.abs(a-b2)<=0.011) split='eq'; else if(b2<0.005) split='only_'+IDS[0]; else if(a<0.005) split='only_'+IDS[1]; else split='exact'; }
-  form = {base, split, catTouched: !!x, p1: x?.quote?.[IDS[0]] ?? null, p2: x?.quote?.[IDS[1]] ?? null};
-  $('#addT').textContent = x ? 'Modifica spesa' : 'Aggiungi spesa';
+  form = {base, split, catTouched: !!(x||pre), p1: x?.quote?.[IDS[0]] ?? null, p2: x?.quote?.[IDS[1]] ?? null};
+  const isBill = !x && !!base.bolletta;
+  $('#addT').textContent = isBill ? 'Bolletta pagata' : x ? 'Modifica spesa' : 'Aggiungi spesa';
+  $('#fSave').textContent = isBill ? 'Segna pagata e salva' : 'Salva spesa'; $('#fDate').parentNode.firstChild.textContent = isBill ? 'Pagata il' : 'Data';
   $('#fDesc').value = base.descr||''; $('#fAmt').value = base.importo!=null ? String(base.importo).replace('.',',') : ''; $('#fDate').value = base.data; $('#fNote').value = base.note||'';
   $('#fP1').value = split==='exact' ? String(form.p1).replace('.',',') : ''; $('#fP2').value = split==='exact' ? String(form.p2).replace('.',',') : '';
   $('#fMsg').textContent = ''; $('#fSave').disabled = false; $('#fRip').value = String(base.ripeti||0);
   if(x && !x.pagati && ![ME,other(ME)].includes(x.pagatoDa)) form.base.pagatoDa = ME;
   $('#fPay1').value = base.pagati ? String(base.pagati[IDS[0]]).replace('.',',') : ''; $('#fPay2').value = base.pagati ? String(base.pagati[IDS[1]]).replace('.',',') : '';
   $('#fMore').hidden = !(x && (x.pagati || split!=='eq'));
-  drawForm(); $('#addOv').classList.add('on'); if(!x) setTimeout(()=>$('#fDesc').focus(), 50);
+  drawForm(); $('#addOv').classList.add('on'); if(!x && !pre) setTimeout(()=>$('#fDesc').focus(), 50);
 }
 const SPLITS = () => [['eq','In parti uguali'],['exact','Importi esatti'],['pct','Percentuali'],['only_'+IDS[0],'Tutto di '+PEOPLE[IDS[0]]],['only_'+IDS[1],'Tutto di '+PEOPLE[IDS[1]]]];
 function drawForm(){
@@ -761,8 +775,13 @@ $('#addForm').addEventListener('submit', async e => {
   const x = {...form.base, tipo:'spesa', descr, importo:r2(r.amt), quote:r.quote, data:$('#fDate').value || iso(new Date()), note:$('#fNote').value.trim(), ripeti:$('#fRip').value==='sett'?'sett':(+$('#fRip').value||0)};
   if(r.pagati) x.pagati = r.pagati; else delete x.pagati;
   $('#fSave').disabled = true; $('#fMsg').textContent = 'Salvo…';
-  try{ await saveItem(x); $('#addOv').classList.remove('on'); $('#addForm').reset(); }
-  catch(err){ $('#fSave').disabled = false; $('#fMsg').textContent = 'Non salvata, riprova.'; }
+  const bill = !x.id && x.bolletta ? bills.find(b=>b.id===x.bolletta) : null;
+  try{
+    if(bill){ await pagaNelFoglio(bill.id, x.data); bill.pagata = true; bill.pagataIl = x.data; }
+    await saveItem(x); $('#addOv').classList.remove('on'); $('#addForm').reset();
+    if(bill) ricaricaBollette();
+  }
+  catch(err){ $('#fSave').disabled = false; $('#fMsg').textContent = (err && err.message) ? err.message : 'Non salvata, riprova.'; }
 });
 
 /* ---------- categorie ---------- */
@@ -838,7 +857,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.1';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -858,7 +877,7 @@ function toRow(x){
     'Tipo':pay?'Pagamento':'Spesa', 'Pagato da':PEOPLE[x.pagatoDa]||'Entrambi', 'A chi':pay?(PEOPLE[x.a]||''):'',
     'Quota Giovanni (€)':pay?'':(x.quote?.giovanni||0), 'Quota Simona (€)':pay?'':(x.quote?.simona||0),
     'Pagato Giovanni (€)':pay?'':paid('giovanni'), 'Pagato Simona (€)':pay?'':paid('simona'),
-    'Si ripete':RIPN[x.ripeti]||'', 'Serie':x.serie||'', 'Note':x.note||'', 'Fonte':x.fonte==='splitwise'?'Splitwise':(x.fonte||'App'), 'Creato':x.creato||new Date().toISOString() };
+    'Si ripete':RIPN[x.ripeti]||'', 'Serie':x.serie||'', 'Note':x.note||'', 'Fonte':x.fonte==='splitwise'?'Splitwise':(x.fonte||'App'), 'Creato':x.creato||new Date().toISOString(), 'Bolletta':x.bolletta||'' };
 }
 function fromRow(o){
   const tipo = String(o['Tipo']||'').toLowerCase()==='pagamento' ? 'pagamento' : 'spesa';
@@ -874,6 +893,7 @@ function fromRow(o){
   if(o['Note']) x.note = String(o['Note']);
   if(String(o['Fonte']||'').toLowerCase()==='splitwise') x.fonte = 'splitwise';
   if(o['Creato']) x.creato = String(o['Creato']);
+  if(o['Bolletta']) x.bolletta = String(o['Bolletta']);
   return x;
 }
 const valid = x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.data) && Number.isFinite(x.importo) && (PEOPLE[x.pagatoDa] || x.pagati);
@@ -908,6 +928,36 @@ async function runRecurring(){
   try{ await post({ azione:'spese', voci:nuove.map(toRow) }); items.push(...nuove); saveCache(); render(); }catch(e){}
 }
 
+/* ---------- bollette da pagare: in cima alle spese finché non sono pagate ---------- */
+let bills = [];
+const BT = { luce:{n:'Luce',cat:'elettricita'}, gas:{n:'Gas',cat:'gas'}, acqua:{n:'Acqua',cat:'acqua'}, tari:{n:'TARI',cat:'spazzatura'}, extra:{n:'Extra',cat:'ute_altro'} };
+const periodo = b => { if(!b.dal || !b.al) return ''; const [y1,m1] = ym(b.dal), [y2,m2] = ym(b.al); return MSS[m1] + (m1!==m2||y1!==y2 ? '–'+MSS[m2] : '') + ' ' + y2; };
+const billName = b => [BT[b.tipo]?.n || 'Bolletta', b.fornitore, periodo(b)].filter(Boolean).join(' ');
+const daPagare = () => bills.filter(b => !b.pagata && b.importo > 0 && !items.some(x=>x.bolletta===b.id)).sort((a,b)=>(a.scadenza||'9').localeCompare(b.scadenza||'9'));
+function renderDue(){
+  const list = daPagare(), box = $('#dueBox');
+  if(!list.length){ box.innerHTML = ''; return; }
+  const oggi = iso(new Date());
+  box.innerHTML = `<div class="due"><h2>Bollette da pagare <span>${list.length}</span></h2>${list.map(b=>{ const late = b.scadenza && b.scadenza < oggi;
+    return `<div class="bl">${tile(BT[b.tipo]?.cat || 'ute_altro')}<div class="t"><div>${esc(billName(b))}</div><div>${b.scadenza ? `<span class="${late?'late':''}">${late?'Scaduta il':'Scade il'} ${esc(fdate(b.scadenza))}</span>` : 'Senza scadenza'}</div></div><div class="v">${eur(b.importo)}</div><button class="btn" type="button" data-paybill="${esc(b.id)}">Pagata</button></div>`; }).join('')}</div>`;
+}
+window.pagaBolletta = function(b){
+  if(b && !bills.some(x=>x.id===b.id)) bills.push(b);
+  const x = bills.find(y=>y.id===b?.id); if(!x) return;
+  openAdd(null, { descr: billName(x), importo: x.importo, cat: BT[x.tipo]?.cat || 'ute_altro', bolletta: x.id, data: iso(new Date()) });
+};
+async function pagaNelFoglio(id, data){
+  const c = cfg(); let j;
+  try{ const r = await fetch(qs(c.url, {k:c.key, azione:'paga', id, data}), { redirect:'follow' }); j = await r.json(); }catch(e){ throw new Error('Non riesco a raggiungere il foglio.'); }
+  if(!j || j.ok !== true) throw new Error(j && j.errore ? j.errore : 'Il foglio non ha segnato la bolletta come pagata.');
+}
+function ricaricaBollette(){ const f = $('#bolFrame'); if(f) try{ f.contentWindow.location.reload(); }catch(e){} render(); }
+async function loadBills(){
+  const c = cfg(); if(!c.url || !c.key) return;
+  try{ const r = await fetch(qs(c.url, {k:c.key}), { redirect:'follow' }); const j = await r.json(); if(Array.isArray(j?.bollette)){ bills = j.bollette.map(b=>({...b, tipo:String(b.tipo||'').toLowerCase()})); store.set('cacheBollette', JSON.stringify(bills)); render(); } }catch(e){}
+}
+document.addEventListener('click', e => { const pb = e.target.closest('[data-paybill]'); if(pb){ const b = bills.find(x=>x.id===pb.dataset.paybill); if(b) window.pagaBolletta(b); } });
+
 /* ---------- lettura ---------- */
 let loading = false;
 async function load(){
@@ -920,7 +970,7 @@ async function load(){
     if(j?.errore) throw new Error(j.errore);
     items = (j.spese||[]).map(fromRow).filter(valid); loaded = true; status(''); saveCache();
     $('#upd').textContent = 'Aggiornato alle ' + new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-    render(); checkUpdate(j.app); runRecurring();
+    render(); checkUpdate(j.app); runRecurring(); loadBills();
   }catch(e){ loaded = true; status(e.name==='AbortError' ? 'Il foglio non risponde, riprova tra poco.' : (e.message || 'Non riesco a leggere il foglio.')); render(); }
   finally{ clearTimeout(t); loading = false; $('#refresh').classList.remove('spin'); }
 }
@@ -955,6 +1005,7 @@ window.indietro = function(){
 
 /* ---------- avvio ---------- */
 function start(){
+  try{ bills = JSON.parse(store.get('cacheBollette')||'[]') || []; }catch(e){}
   try{ const c = JSON.parse(store.get('cacheSpese')||'null'); if(Array.isArray(c?.items)){ items = c.items.filter(valid); loaded = items.length > 0; if(c.aggiornato) $('#upd').textContent = 'Aggiornato alle ' + new Date(c.aggiornato).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); } }catch(e){}
   route(); load();
 }
