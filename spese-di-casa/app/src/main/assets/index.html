@@ -448,6 +448,13 @@ const G = {
 };
 const GK = Object.keys(G);
 const I = {
+  smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/>',
+  apple:'<path d="M12 7c-1.5-1.2-5-1.2-6 2-1 3.5 1.5 9 4 10 1 .4 1.5 0 2 0s1 .4 2 0c2.5-1 5-6.5 4-10-1-3.2-4.5-3.2-6-2z"/><path d="M12 7c0-2 1-3.5 3-4"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  sign:'<path d="M12 3v18M5 6h11l3 3-3 3H5zM9 21h6"/>',
+  plug:'<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+  tv:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M9 3l3 3 3-3"/>',
+  heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
   receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   home:'<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',
   homeplus:'<path d="M3 11 12 4l9 7v9H3z"/><path d="M12 11v6M9 14h6"/>',
@@ -492,11 +499,11 @@ const I = {
 const CATS = [
   ['generali','Generali','alt','receipt'],
   ['affitto','Affitto','casa','home'],['casa_altro','Altro casa','casa','homeplus'],['animali','Animali domestici','casa','paw'],['arredamento','Arredamento','casa','sofa'],['casalinghi','Casalinghi','casa','spray'],['elettronica','Elettronica','casa','bolt'],['manutenzione','Manutenzione','casa','tools'],['mutuo','Mutuo','casa','bank'],['servizi','Servizi','casa','bell'],
-  ['alcolici','Alcolici','cibo','wine'],['alimentari','Alimentari','cibo','cart'],['cibo_altro','Altro cibo','cibo','receipt'],['ristorante','Ristorante','cibo','fork'],
-  ['intr_altro','Altro intrattenimento','intr','ticket'],['cinema','Cinema e streaming','intr','film'],['giochi','Giochi','intr','game'],['musica','Musica','intr','music'],['sport','Sport','intr','ball'],
-  ['abbigliamento','Abbigliamento','pers','shirt'],['pers_altro','Altro personale','pers','receipt'],['infanzia',"Asilo/Infanzia",'pers','baby'],['assicurazione','Assicurazione','pers','shield'],['istruzione','Istruzione','pers','cap'],['regali','Regali','pers','gift'],['mediche','Spese mediche','pers','health'],['tasse','Tasse','pers','calc'],
-  ['aereo','Aereo','trasp','plane'],['trasp_altro','Altro trasporti','trasp','receipt'],['auto','Auto','trasp','car'],['bus','Autobus/treno','trasp','train'],['bici','Bicicletta','trasp','bike'],['carburante','Carburante','trasp','fuel'],['hotel','Hotel','trasp','hotel'],['parcheggio','Parcheggio','trasp','park'],['taxi','Taxi','trasp','taxi'],
-  ['acqua','Acqua','ute','drop'],['ute_altro','Altro utenze','ute','receipt'],['elettricita','Energia elettrica','ute','bulb'],['pulizie','Pulizie','ute','sparkle'],['gas','Riscaldamento/gas','ute','flame'],['spazzatura','Spazzatura','ute','trash'],['internet','TV/Telefono/Internet','ute','wifi']
+  ['alcolici','Alcolici','cibo','wine'],['alimentari','Spesa','cibo','cart'],['cibo_altro','Cibo','cibo','apple'],['ristorante','Ristorante','cibo','fork'],
+  ['intr_altro','Svago','intr','smile'],['cinema','Streaming','intr','tv'],['giochi','Giochi','intr','game'],['musica','Musica','intr','music'],['sport','Sport','intr','ball'],
+  ['abbigliamento','Vestiti','pers','shirt'],['pers_altro','Personale','pers','user'],['infanzia','Bimbi','pers','baby'],['assicurazione','Assicurazione','pers','shield'],['istruzione','Studio','pers','cap'],['regali','Regali','pers','gift'],['mediche','Salute','pers','heart'],['tasse','Tasse','pers','calc'],
+  ['aereo','Aereo','trasp','plane'],['trasp_altro','Trasporti','trasp','sign'],['auto','Auto','trasp','car'],['bus','Treno e bus','trasp','train'],['bici','Bici','trasp','bike'],['carburante','Benzina','trasp','fuel'],['hotel','Hotel','trasp','hotel'],['parcheggio','Parcheggio','trasp','park'],['taxi','Taxi','trasp','taxi'],
+  ['acqua','Acqua','ute','drop'],['ute_altro','Utenze','ute','plug'],['elettricita','Luce','ute','bulb'],['pulizie','Pulizie','ute','sparkle'],['gas','Gas','ute','flame'],['spazzatura','Rifiuti','ute','trash'],['internet','Internet','ute','wifi']
 ].map(([k,n,g,i])=>({k,n,g,i}));
 const C = Object.fromEntries(CATS.map(c=>[c.k,c]));
 const cat = k => C[k] || C.generali;
@@ -889,7 +896,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '3.5';
+const APP_VERSION = '3.6';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -898,6 +905,8 @@ const qs = (u, o) => u + (u.includes('?')?'&':'?') + Object.entries(o).map(([k,v
 
 /* dal formato dell'app alla riga del foglio, e ritorno */
 const CN = Object.fromEntries(CATS.map(c=>[c.n.toLowerCase(), c.k]));
+/* nomi delle categorie prima del 21/12/2026: le righe vecchie del foglio restano nella categoria giusta */
+Object.assign(CN, Object.fromEntries(Object.entries({'alimentari':'alimentari', 'altro cibo':'cibo_altro', 'altro intrattenimento':'intr_altro', 'cinema e streaming':'cinema', 'abbigliamento':'abbigliamento', 'altro personale':'pers_altro', 'asilo/infanzia':'infanzia', 'istruzione':'istruzione', 'spese mediche':'mediche', 'altro trasporti':'trasp_altro', 'autobus/treno':'bus', 'bicicletta':'bici', 'carburante':'carburante', 'altro utenze':'ute_altro', 'energia elettrica':'elettricita', 'riscaldamento/gas':'gas', 'spazzatura':'spazzatura', 'tv/telefono/internet':'internet'}).filter(([n])=>!(n in CN))));
 const RIPN = {sett:'Ogni settimana',1:'Ogni mese',2:'Ogni 2 mesi',3:'Ogni 3 mesi',12:'Ogni anno'};
 const RIPK = Object.fromEntries(Object.entries(RIPN).map(([k,v])=>[v.toLowerCase(), k==='sett'?'sett':+k]));
 const PK = n => { const t = String(n||'').trim().toLowerCase(); return t==='entrambi' ? 'entrambi' : IDS.find(p=>PEOPLE[p].toLowerCase()===t) || ''; };
