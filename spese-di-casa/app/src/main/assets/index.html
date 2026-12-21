@@ -177,7 +177,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 .dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;font-size:14px}
 .dl div span{display:block;font-size:12px;color:var(--mut)}
 #status{margin-bottom:14px}
-.embedBox{min-height:480px;height:calc(100dvh - 150px);border-radius:24px;overflow:hidden}
+.embedBox{min-height:420px;height:calc(100dvh - 150px);border-radius:24px;overflow:hidden}
 .embedBox iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
 body.nofade{padding-bottom:0}
 .due{background:var(--card);border-radius:24px;padding:16px 16px 10px;margin-bottom:16px;border:2px solid var(--casa)}
@@ -703,7 +703,7 @@ function render(){
   document.querySelectorAll('.tabs [data-tab]').forEach(a=>a.dataset.tab===tab ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   $('#pill').hidden = view==='bollette'; $('#addTop').style.display = view==='bollette' ? 'none' : '';
   document.body.classList.toggle('nofade', view==='bollette');
-  if(view==='spese') renderSpese(); else if(view==='analisi') renderAnalisi(); else if(view==='saldi') renderSaldi(); else mountBollette();
+  if(view==='spese') renderSpese(); else if(view==='analisi') renderAnalisi(); else if(view==='saldi') renderSaldi(); else { mountBollette(); requestAnimationFrame(fitBollette); }
 }
 function route(){ const h = location.hash.slice(1); if(view==='bollette' && h!=='bollette') loadBills(); view = ['spese','analisi','saldi','bollette'].includes(h) ? h : 'spese'; render(); }
 window.addEventListener('hashchange', route);
@@ -712,7 +712,11 @@ window.addEventListener('hashchange', route);
 function mountBollette(){
   if(embedDone) return; embedDone = true;
   $('#bolEmbed').innerHTML = '<iframe id="bolFrame" src="bollette.html" title="Bollette"></iframe>';
+  fitBollette();
 }
+/* la scheda Bollette occupa esattamente lo spazio rimasto, così la sua barra in basso resta visibile */
+function fitBollette(){ const b = $('#bolEmbed'); if(!b || view!=='bollette') return; const top = b.getBoundingClientRect().top + window.scrollY; b.style.height = Math.max(420, window.innerHeight - top - 8) + 'px'; }
+window.addEventListener('resize', fitBollette);
 
 /* ---------- aggiungi / modifica ---------- */
 let form = null;
@@ -885,7 +889,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '3.4';
+const APP_VERSION = '3.5';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
