@@ -896,7 +896,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '3.7';
+const APP_VERSION = '3.8';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -982,11 +982,11 @@ function renderDue(){
   box.innerHTML = `<div class="due"><h2>Bollette da pagare <span>${list.length}</span></h2>${list.map(b=>{ const late = b.scadenza && b.scadenza < oggi;
     return `<div class="bl">${tile(BT[b.tipo]?.cat || 'ute_altro')}<div class="t" data-showbill="${esc(b.id)}"><div>${esc(billName(b))}</div><div>${b.scadenza ? `<span class="${late?'late':''}">${late?'Scaduta il':'Scade il'} ${esc(fdate(b.scadenza))}</span>` : 'Senza scadenza'}</div></div><div class="v">${eur(+b.importo)}</div><button class="btn" type="button" data-paybill="${esc(b.id)}">Pagata</button></div>`; }).join('')}</div>`;
 }
-function prossimo15(){ const d=new Date(); const t=new Date(d.getFullYear(), d.getMonth()+(d.getDate()>15?1:0), 15); return iso(t); }
+function prossimo15(b){ const m = /^(\d{4})-(\d{2})/.exec(b?.al||''); if(m) return iso(new Date(+m[1], +m[2], 15)); const d=new Date(); return iso(new Date(d.getFullYear(), d.getMonth()+(d.getDate()>15?1:0), 15)); }
 window.pagaBolletta = function(b){
   if(b && !bills.some(x=>x.id===b.id)) bills.push(b);
   const x = bills.find(y=>y.id===b?.id); if(!x) return;
-  openAdd(null, { descr: billName(x), importo: x.importo, cat: BT[x.tipo]?.cat || 'ute_altro', bolletta: x.id, data: prossimo15() });
+  openAdd(null, { descr: billName(x), importo: x.importo, cat: BT[x.tipo]?.cat || 'ute_altro', bolletta: x.id, data: prossimo15(x) });
 };
 async function pagaNelFoglio(id, data){
   const c = cfg(); let j;
