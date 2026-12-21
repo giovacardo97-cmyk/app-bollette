@@ -168,7 +168,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;point
 .catbtn .tile{width:38px;height:38px;border-radius:10px}
 .summary{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;text-align:center;border:1px solid var(--line);width:100%}
 .summary small{display:block;font-weight:500;color:var(--mut);font-size:12px;margin-top:2px}
-.seg.quick button{flex:1 1 140px}
+.seg.quick button{flex:1 1 0;white-space:nowrap;padding-inline:10px}
 .picker h4{margin:14px 2px 6px;font-size:12px;color:var(--mut);font-weight:700}
 .picker .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .picker button{display:flex;align-items:center;gap:10px;border:0;background:var(--card);border-radius:14px;padding:6px 10px 6px 6px;text-align:left;font-size:14px;font-weight:600;min-height:48px}
@@ -430,6 +430,7 @@ body.nofade{padding-bottom:0}
 {
 /* ---------- persone ---------- */
 const PEOPLE = {giovanni:'Giovanni', simona:'Simona'};
+const NICK = {giovanni:'Giovi', simona:'Simo'};
 const IDS = Object.keys(PEOPLE);
 let ME = 'giovanni';
 try{ const s = localStorage.getItem('io'); if(PEOPLE[s]) ME = s; }catch(e){}
@@ -732,16 +733,16 @@ function openAdd(x, pre){
   $('#fMore').hidden = !(x && (x.pagati || split!=='eq'));
   drawForm(); $('#addOv').classList.add('on'); if(!x && !pre) setTimeout(()=>$('#fDesc').focus(), 50);
 }
-const SPLITS = () => [['eq','In parti uguali'],['exact','Importi esatti'],['pct','Percentuali'],['only_'+IDS[0],'Tutto di '+PEOPLE[IDS[0]]],['only_'+IDS[1],'Tutto di '+PEOPLE[IDS[1]]]];
+const SPLITS = () => [['eq','In parti uguali'],['exact','Importi esatti'],['pct','Percentuali'],['only_'+IDS[0],'Tutto di '+NICK[IDS[0]]],['only_'+IDS[1],'Tutto di '+NICK[IDS[1]]]];
 function drawForm(){
   const c = cat(form.base.cat), g = G[c.g];
   $('#fCatBtn').innerHTML = `${tile(c.k)}<span style="flex:1"><span class="sub" style="display:block;font-weight:600">${esc(g.n)}</span>${esc(c.n)}</span><span class="sub">Cambia</span>`;
-  $('#fPayer').innerHTML = IDS.map(p=>`<button type="button" data-payer="${p}" aria-pressed="${form.base.pagatoDa===p}">${p===ME?'Tu ('+esc(PEOPLE[p])+')':esc(PEOPLE[p])}</button>`).join('') + `<button type="button" data-payer="entrambi" aria-pressed="${form.base.pagatoDa==='entrambi'}">Entrambi</button>`;
+  $('#fPayer').innerHTML = IDS.map(p=>`<button type="button" data-payer="${p}" aria-pressed="${form.base.pagatoDa===p}">${esc(NICK[p])}</button>`).join('') + `<button type="button" data-payer="entrambi" aria-pressed="${form.base.pagatoDa==='entrambi'}">Entrambi</button>`;
   $('#fPays').hidden = form.base.pagatoDa!=='entrambi';
   $('#fPay1L').firstChild.textContent = 'Ha pagato ' + PEOPLE[IDS[0]] + ' (€)'; $('#fPay2L').firstChild.textContent = 'Ha pagato ' + PEOPLE[IDS[1]] + ' (€)';
   $('#fSplit').innerHTML = SPLITS().map(([k,n])=>`<button type="button" data-split="${k}" aria-pressed="${form.split===k}">${esc(n)}</button>`).join('');
-  const O = other(ME), q = form.base.pagatoDa===ME && form.split==='eq' ? 'me' : form.base.pagatoDa===O && form.split==='eq' ? 'lei' : form.split==='exact' ? 'mano' : '';
-  $('#fQuick').innerHTML = [['me','Ho pagato io, a metà'],['lei','Ha pagato '+PEOPLE[O]+', a metà'],['mano','Importi a mano']].map(([k,n])=>`<button type="button" data-quick="${k}" aria-pressed="${q===k}">${esc(n)}</button>`).join('');
+  const q = form.split==='eq' && IDS.includes(form.base.pagatoDa) ? form.base.pagatoDa : form.split==='exact' ? 'mano' : '';
+  $('#fQuick').innerHTML = [[IDS[0],NICK[IDS[0]]+', a metà'],[IDS[1],NICK[IDS[1]]+', a metà'],['mano','A mano']].map(([k,n])=>`<button type="button" data-quick="${k}" aria-pressed="${q===k}">${esc(n)}</button>`).join('');
   const parts = form.split==='exact' || form.split==='pct';
   $('#fParts').hidden = !parts;
   $('#fP1L').firstChild.textContent = 'Parte di ' + PEOPLE[IDS[0]] + (form.split==='pct'?' (%)':' (€)'); $('#fP2L').firstChild.textContent = 'Parte di ' + PEOPLE[IDS[1]] + (form.split==='pct'?' (%)':' (€)');
@@ -764,11 +765,12 @@ function computeQuote(){
   return {amt, quote:{[A]:qa,[B]:qb}, pagati};
 }
 function updSummary(){
-  const r = computeQuote(), p = form.base.pagatoDa; const who = p==='entrambi' ? 'entrambi' : p===ME ? 'te' : PEOPLE[p];
-  const how = {eq:'diviso in parti uguali', exact:'diviso per importi esatti', pct:'diviso in percentuale'}[form.split] || ('tutto a carico di '+(form.split.slice(5)===ME?'te':PEOPLE[form.split.slice(5)]));
+  const r = computeQuote(), p = form.base.pagatoDa; const who = p==='entrambi' ? 'entrambi' : NICK[p];
+  const how = {eq:'diviso a metà', exact:'diviso a mano', pct:'diviso in percentuale'}[form.split] || ('tutto a carico di '+NICK[form.split.slice(5)]);
   let extra = '';
-  if(r.quote){ const O = other(p); extra = r.quote[O]>0 ? ` · ${O===ME?'devi restituire':PEOPLE[O]+' ti deve'} ${eur(r.quote[O])}` : ''; if(p!==ME && O!==ME) extra=''; if(p==='entrambi'){ const net = r2((r.pagati?.[ME]||0)-r.quote[ME]); extra = Math.abs(net)<0.005 ? ' · ognuno ha messo la sua parte' : net>0 ? ` · hai prestato ${eur(net)}` : ` · devi restituire ${eur(-net)}`; } }
-  $('#fSum').innerHTML = esc(r.err && r.amt ? r.err : `Pagato da ${who} e ${how}.${extra}`) + `<small>${$('#fMore').hidden ? 'Tocca per altre opzioni' : 'Tocca per chiudere le opzioni'}</small>`;
+  if(r.quote){ if(p==='entrambi'){ const [A,B] = IDS, net = r2((r.pagati?.[A]||0)-r.quote[A]); extra = Math.abs(net)<0.005 ? ' · ognuno ha messo la sua parte' : net>0 ? ` · ${NICK[B]} deve ${eur(net)} a ${NICK[A]}` : ` · ${NICK[A]} deve ${eur(-net)} a ${NICK[B]}`; }
+    else { const O = other(p); if(r.quote[O]>0) extra = ` · ${NICK[O]} deve ${eur(r.quote[O])} a ${NICK[p]}`; } }
+  $('#fSum').innerHTML = esc(r.err && r.amt ? r.err : `Pagato da ${who}, ${how}.${extra}`) + `<small>${$('#fMore').hidden ? 'Tocca per altre opzioni' : 'Tocca per chiudere le opzioni'}</small>`;
 }
 function suggestCat(){
   if(form.catTouched) return; const d = $('#fDesc').value.trim().toLowerCase(); if(d.length<3) return;
@@ -836,7 +838,7 @@ document.addEventListener('click', e => {
   const p = t.closest('[data-p]'); if(p){ persp = p.dataset.p; renderAnalisi(); return; }
   const c = t.closest('[data-cat]'); if(c){ selCat = c.dataset.cat; renderAnalisi(); return; }
   const gc = t.closest('[data-gocat]'); if(gc){ selCat = gc.dataset.gocat; selMonth = today.getMonth(); year = today.getFullYear(); location.hash = 'analisi'; return; }
-  const qk = t.closest('[data-quick]'); if(qk){ const k = qk.dataset.quick; if(k==='me'){ form.base.pagatoDa = ME; form.split = 'eq'; } else if(k==='lei'){ form.base.pagatoDa = other(ME); form.split = 'eq'; } else { if(form.base.pagatoDa==='entrambi') form.base.pagatoDa = ME; form.split = 'exact'; setTimeout(()=>$('#fP1').focus(),30); } drawForm(); return; }
+  const qk = t.closest('[data-quick]'); if(qk){ const k = qk.dataset.quick; if(IDS.includes(k)){ form.base.pagatoDa = k; form.split = 'eq'; } else { if(form.base.pagatoDa==='entrambi') form.base.pagatoDa = ME; form.split = 'exact'; setTimeout(()=>$('#fP1').focus(),30); } drawForm(); return; }
   if(t.closest('#fSum')){ $('#fMore').hidden = !$('#fMore').hidden; drawForm(); return; }
   const py = t.closest('[data-payer]'); if(py){ form.base.pagatoDa = py.dataset.payer; drawForm(); return; }
   const sp = t.closest('[data-split]'); if(sp){ form.split = sp.dataset.split; drawForm(); return; }
@@ -883,7 +885,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '3.3';
+const APP_VERSION = '3.4';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
