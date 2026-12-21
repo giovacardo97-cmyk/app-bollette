@@ -866,7 +866,10 @@ document.addEventListener('click', e => { const r = e.target.closest('[data-fsr]
   const v = e.target.closest('[data-fsv]'); if(v){ fsView = v.dataset.fsv; fsSel = null; renderFs(); } });
 
 /* ---------- load from the sheet ---------- */
-function setBills(list){ bills = (list||[]).map(b=>({ ...b, tipo: String(b.tipo||'').toLowerCase(), creato: b.al||'' })).filter(b=>KEYS.includes(b.tipo)); render(); }
+function setBills(list){ bills = (list||[]).map(b=>({ ...b, tipo: String(b.tipo||'').toLowerCase(), creato: b.al||'' })).filter(b=>KEYS.includes(b.tipo)); render(); apriInAttesa(); }
+/* dall'app spese: apri una bolletta precisa (tasto rosso nel dettaglio spesa) */
+window.apriBollettaId = id => { if(bills.some(b=>b.id===id)) openBill(id); else { try{ localStorage.setItem('apriBollettaId', id); }catch(e){} } };
+function apriInAttesa(){ if(!INCASSATA) return; let id = null; try{ id = localStorage.getItem('apriBollettaId'); }catch(e){} if(id && bills.some(b=>b.id===id)){ try{ localStorage.removeItem('apriBollettaId'); }catch(e){} openBill(id); } }
 let keyAsked = false;
 async function load(){
   const c = cfg();

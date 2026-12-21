@@ -61,8 +61,8 @@ a.chip{text-decoration:none;color:inherit}
 /* due costoloni in alto */
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border-radius:24px;padding:6px;margin-bottom:16px;border:1px solid light-dark(transparent,var(--line))}
 .tabs a{height:46px;border-radius:19px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:15px;color:var(--mut);text-decoration:none}
-.tabs a[aria-current=page]{background:var(--navBg);color:#fff}
-.tabs a[aria-current=page] svg{color:var(--lime)}
+.tabs a[aria-current=page]{background:var(--lime);color:#16181D}
+.tabs a[aria-current=page] svg{color:#16181D}
 
 /* testata del gruppo, come la home di Splitwise */
 .hero{background:var(--navBg);color:#fff;border-radius:28px;padding:22px;position:relative;overflow:hidden}
@@ -75,7 +75,7 @@ a.chip{text-decoration:none;color:inherit}
 .hero .hl{font-size:13px;color:rgba(255,255,255,.65)}
 .hero .hbig{font-size:clamp(38px,9vw,52px);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:2px 0 4px}
 .hero .hl b{font-weight:700}.hero .hl .up{color:#FF8A9C}.hero .hl .down{color:#5FD9B3}
-.hero .balnote{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:13px;color:rgba(255,255,255,.75);text-decoration:none;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.07)}
+.hero .balnote{display:inline-flex;align-items:center;gap:6px;margin-top:0;font-size:13px;color:rgba(255,255,255,.75);text-decoration:none;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.07)}
 .hero .balnote b{font-weight:700}.hero .balnote .o{color:#FF9A5C}.hero .balnote .l{color:#5FD9B3}
 .hero .meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
 .hero .meta div{background:rgba(255,255,255,.07);border-radius:16px;padding:10px 12px}
@@ -100,6 +100,19 @@ a.chip{text-decoration:none;color:inherit}
 .item .r small{display:block;font-size:11.5px;font-weight:600}
 .item .r b{font-size:15px}
 .owe{color:var(--owe)}.lent{color:var(--lent)}.nil{color:var(--mut)}
+.tg{display:inline-flex;gap:6px}.tg button{font:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;min-height:32px}
+.tg button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#16181D}
+.sumbig{font-size:clamp(32px,8vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:6px 0 10px}
+.sbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin-bottom:8px}.sbar i{display:block}
+.summe{margin-top:10px;font-weight:700;font-size:15px}.summe b{background:var(--lime);color:#16181D;font-weight:800;padding:2px 9px;border-radius:9px}
+.saldo{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--card);border:1.5px solid var(--line)}
+.saldo.o{border-color:rgba(255,59,92,.55)}.saldo.l{border-color:rgba(0,179,134,.55)}
+.saldo b{font-weight:800}.saldo .o{color:#E5304F}.saldo .l{color:#00936D}
+.saldo .go{margin-left:auto;color:var(--mut);font-size:13px;font-weight:600}
+.frow{display:flex;gap:8px;align-items:center}.frow .chips{flex:1}
+.lens{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer}
+.lens[aria-expanded=true]{background:var(--lime);color:#16181D}
+.frow input[type=search]{flex:1}
 input[type=search]{height:44px;border-radius:22px;border:1px solid light-dark(transparent,var(--line));background:var(--card);padding:0 18px;font-size:16px;width:100%}
 
 /* grafici */
@@ -197,12 +210,23 @@ body.nofade{padding-bottom:0}
 .upd .nbox{background:var(--bg);width:min(520px,100%);border-radius:28px 28px 0 0;padding:24px 20px 28px;display:grid;gap:12px}
 @media(min-width:760px){.upd{align-items:center}.upd .nbox{border-radius:28px}}
 .embedBox a{display:block;padding:24px;text-align:center;font-weight:700;color:var(--ink)}
+.embedBox{border-radius:24px;overflow:hidden}.embedBox iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+.due{background:var(--card);border-radius:24px;padding:16px 16px 10px;margin-bottom:16px;border:2px solid var(--casa)}
+.due h2{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.due h2 span{background:var(--casa);color:#16181D;font-size:12px;font-weight:800;border-radius:10px;padding:1px 8px}
+.due .bl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.due .bl:first-of-type{border-top:0}
+.due .bl .t{flex:1;cursor:pointer}.due .bl .t div:first-child{font-weight:700;font-size:15px}
+.due .bl .t div+div{font-size:12.5px;color:var(--mut)}
+.due .bl .t .late{color:var(--owe);font-weight:700}
+.due .bl .v{font-weight:800;font-size:16px;white-space:nowrap;text-align:right}
+.due .bl .btn{height:38px;padding:0 14px;font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-<div class="brand"><div class="logo" id="logo" role="button" tabindex="0" aria-label="Cambia tema"><svg width="48" height="48" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="12" fill="#FFC400"/><path d="M9 20.5 20 11l11 9.5" fill="none" stroke="#16181D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 18.5V30h15V18.5" fill="none" stroke="#16181D" stroke-width="3" stroke-linejoin="round"/><path d="M22.6 22.2a3.4 3.4 0 1 0 0 4.6M16.8 23.7h4.4M16.8 25.4h4.4" fill="none" stroke="#16181D" stroke-width="1.7" stroke-linecap="round"/></svg></div><div><h1>Spese di casa</h1><div class="sub" id="upd">Spese e bollette in due</div></div></div>
+<div class="brand"><div class="logo" id="logo" role="button" tabindex="0" aria-label="Cambia tema"><svg width="48" height="48" viewBox="0 0 360 360" aria-hidden="true"><clipPath id="lgc"><rect width="360" height="360" rx="84"/></clipPath><g clip-path="url(#lgc)"><rect width="360" height="360" fill="#00B386"/><path d="M0 360 L360 0 L360 360 Z" fill="#0B5E4A"/></g><path d="M180 66 L286 146 V294 H74 V146 Z" fill="none" stroke="#FFFFFF" stroke-width="19" stroke-linejoin="round"/><path d="M211 168a42 42 0 1 0 0 74M130 194h62M130 216h62" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linecap="round"/></svg></div><div><h1>Spese di casa</h1><div class="sub" id="upd">Spese e bollette in due</div></div></div>
 <button class="btn" id="addTop" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Aggiungi spesa</button>
 <div class="hbtns"><button class="btn ghost icon" id="refresh" type="button" aria-label="Aggiorna"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button><button class="btn ghost icon" id="setBtn" type="button" aria-label="Impostazioni"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </header>
@@ -219,18 +243,8 @@ body.nofade{padding-bottom:0}
 <div id="dueBox"></div>
 <div class="grid two">
 <div class="grid" style="gap:12px">
-<div class="hero">
-<div class="hl" id="mLbl1">Spese di dicembre in casa</div>
-<div class="hbig" id="m1">—</div>
-<div class="hl" id="mCmp"></div>
-<div class="meta">
-<div><span>La tua quota</span><b id="m2">—</b></div>
-<div><span>Hai pagato</span><b id="m3">—</b></div>
-</div>
-<a class="balnote" href="#saldi" id="hBal">Calcolo il saldo…</a>
-</div>
-<input type="search" id="q" placeholder="Cerca una spesa, un negozio, una categoria…" aria-label="Cerca">
-<div class="chips" id="fChips"></div>
+<a class="saldo" href="#saldi" id="hBal">Calcolo il saldo…</a>
+<div class="frow"><button type="button" class="lens" id="qBtn" aria-label="Cerca" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></button><input type="search" id="q" placeholder="Cerca una spesa, un negozio…" aria-label="Cerca" hidden><div class="chips" id="fChips"></div></div>
 <div id="list"></div>
 </div>
 <div class="grid" style="gap:12px">
@@ -251,11 +265,13 @@ body.nofade{padding-bottom:0}
 
 <!-- ANALISI -->
 <section class="view" id="v-analisi">
-<div class="row" style="margin-bottom:12px">
-<div class="chips" id="persChips"></div>
-<div class="chips"><button class="chip" type="button" id="rentChip" aria-pressed="false">Includi affitto</button><select class="sel" id="yearSel" aria-label="Anno"></select></div>
+<div class="card" id="sumBox" style="margin-bottom:12px">
+<div class="row" style="align-items:center;flex-wrap:nowrap;gap:8px"><div class="sub" id="sumT">Questo mese in casa</div><div class="tg"><button type="button" id="rentChip" aria-pressed="false">Affitto</button><button type="button" id="billChip" aria-pressed="true">Bollette</button></div></div>
+<div class="sumbig" id="sumV">—</div>
+<div class="sbar" id="sumBar"></div>
+<div class="sub" id="sumLeg"></div>
+<div class="summe">La tua metà: <b id="sumMe">—</b></div>
 </div>
-<div class="kpis" id="kpis" style="margin-bottom:16px"></div>
 <div class="grid two">
 <div class="grid">
 <div class="card">
@@ -264,19 +280,19 @@ body.nofade{padding-bottom:0}
 <div class="legend" id="legMonths"></div>
 </div>
 <div class="card">
-<div class="row"><div><h2 id="trT">Spesa</h2><div class="sub" id="trS"></div></div></div>
-<div class="fig" id="figTrend" style="height:200px"></div>
-<div class="list" id="trList" style="margin-top:12px"></div>
-</div>
-</div>
-<div class="grid">
-<div class="card">
 <h2 id="cT">Per categoria</h2>
 <div class="sub" id="cS">Tocca una categoria per vedere come va mese per mese</div>
 <div class="stackbar" id="cBar"></div>
 <div class="legend" id="cLeg"></div>
 <div class="cats" id="cList"></div>
 </div>
+<div class="card">
+<div class="row"><div><h2 id="trT">Spesa</h2><div class="sub" id="trS"></div></div></div>
+<div class="fig" id="figTrend" style="height:200px"></div>
+<div class="list" id="trList" style="margin-top:12px"></div>
+</div>
+</div>
+<div class="grid">
 <div class="card">
 <h2>Chi ha pagato</h2>
 <div class="sub" id="whoS"></div>
@@ -502,7 +518,7 @@ function status(msg){ const s = $('#status'); s.textContent = msg||''; s.style.d
 
 /* ---------- stato ---------- */
 let items = [], db = null, view = 'spese', loaded = false;
-let fCat = 'all', year = today.getFullYear(), selMonth = today.getMonth(), persp = 'casa', withRent = false, selCat = null, totYear = 'all';
+let fCat = 'all', year = today.getFullYear(), selMonth = today.getMonth(), persp = 'casa', withRent = false, withBills = true, selCat = null, totYear = 'all';
 
 /* ---------- conti ---------- */
 const spese = () => items.filter(x => x.tipo !== 'pagamento');
@@ -517,7 +533,9 @@ function balances(){ const b = Object.fromEntries(IDS.map(p=>[p,0]));
   for(const p of IDS) b[p] = r2(b[p]); return b; }
 function share(x, who){ return who==='casa' ? x.importo : (x.quote?.[who]||0); }
 const perspWho = () => persp==='casa' ? 'casa' : persp==='me' ? ME : other(ME);
-function inAnalysis(x){ return x.tipo!=='pagamento' && (withRent || x.cat!=='affitto'); }
+const BILL_CATS = ['elettricita','gas','acqua','spazzatura','internet','ute_altro'];
+const isBillX = x => !!x.bolletta || BILL_CATS.includes(x.cat);
+function inAnalysis(x){ return x.tipo!=='pagamento' && (withRent || x.cat!=='affitto') && (withBills || !isBillX(x)); }
 function sumBy(filter, who){ let s = 0; for(const x of items) if(inAnalysis(x) && filter(x)) s += share(x, who); return s; }
 const sorted = () => [...items].sort((a,b)=> (b.data||'').localeCompare(a.data||'') || (b.creato||'').localeCompare(a.creato||''));
 
@@ -552,13 +570,8 @@ function rowHtml(x, plain){
 function renderSpese(){
   renderDue();
   const b = balances(), me = b[ME], O = PEOPLE[other(ME)];
-  $('#hBal').innerHTML = (!loaded ? 'Carico…' : Math.abs(me)<0.005 ? 'Tra voi siete <b class="l">in pari</b>' : me<0 ? `Devi <b class="o">${eur(-me)}</b> a ${esc(O)}` : `${esc(O)} ti deve <b class="l">${eur(me)}</b>`) + ' <span aria-hidden="true">›</span>';
+  $('#hBal').innerHTML = (!loaded ? 'Carico…' : Math.abs(me)<0.005 ? 'Tra voi siete <b class="l">in pari</b>' : me<0 ? `Devi <b class="o">${eur(-me)}</b> a ${esc(O)}` : `${esc(O)} ti deve <b class="l">${eur(me)}</b>`) + ' <span class="go" aria-hidden="true">Saldi ›</span>'; $('#hBal').className = 'saldo' + (!loaded || Math.abs(me)<0.005 ? '' : me<0 ? ' o' : ' l');
   const cy = today.getFullYear(), cm = today.getMonth(); const inM = x => { const [y,m] = ym(x.data); return y===cy && m===cm && x.tipo!=='pagamento'; };
-  $('#mLbl1').textContent = 'Spese di ' + MS[cm].toLowerCase() + ' in casa';
-  let tot=0, mine=0, paid=0; for(const x of items) if(inM(x)){ tot+=x.importo; mine+=x.quote?.[ME]||0; paid+=paidBy(x,ME); }
-  $('#m1').textContent = eur(tot);
-  const pm = cm===0 ? [cy-1,11] : [cy,cm-1]; let pt = 0, pday = 0; const dd = today.getDate(); for(const x of items){ if(x.tipo==='pagamento') continue; const [y,m] = ym(x.data); if(y===pm[0] && m===pm[1]){ pt += x.importo; if(+x.data.slice(8,10)<=dd) pday += x.importo; } }
-  $('#mCmp').innerHTML = pday>0 ? (()=>{ const d = (tot-pday)/pday*100; return (Math.abs(d)<1 ? '<b>In linea</b> con' : `<b class="${d>0?'up':'down'}">${d>0?'+':''}${d.toFixed(0)}%</b> rispetto a`) + ` lo stesso punto di ${MS[pm[1]].toLowerCase()} · ${MS[pm[1]].toLowerCase()} intero ${eur0(pt)}`; })() : ''; $('#m2').textContent = eur0(mine); $('#m3').textContent = eur0(paid);
 
   const used = GK.filter(g => items.some(x => x.tipo!=='pagamento' && cat(x.cat).g===g));
   $('#fChips').innerHTML = [['all','Tutte'],...used.map(g=>[g,G[g].n]),['pagamento','Pagamenti']].map(([k,n])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${fCat===k}">${G[k]?`<i class="dot" style="background:${G[k].c}"></i>`:''}${esc(n)}</button>`).join('');
@@ -624,9 +637,7 @@ function drawTrend(el, y, who, k){
 }
 function renderAnalisi(){
   const ys = years(); if(!ys.includes(year)) year = ys[0];
-  $('#yearSel').innerHTML = ys.map(y=>`<option value="${y}" ${y===year?'selected':''}>${y}</option>`).join('');
-  $('#persChips').innerHTML = [['casa','Tutta la casa'],['me','La mia quota'],['lei','Quota '+PEOPLE[other(ME)]]].map(([k,n])=>`<button type="button" class="chip" data-p="${k}" aria-pressed="${persp===k}">${esc(n)}</button>`).join('');
-  $('#rentChip').setAttribute('aria-pressed', withRent);
+  $('#rentChip').setAttribute('aria-pressed', withRent); $('#billChip').setAttribute('aria-pressed', withBills);
   const who = perspWho();
   const {tot} = drawMonths($('#figMonths'), year, who);
   $('#legMonths').innerHTML = GK.filter(g=>items.some(x=>inAnalysis(x) && cat(x.cat).g===g)).map(g=>`<span><i class="dot" style="background:${G[g].c}"></i>${esc(G[g].n)}</span>`).join('');
@@ -639,12 +650,12 @@ function renderAnalisi(){
   const pTot = sumBy(inP, who), prTot = sumBy(inPrev, who), n = items.filter(x=>inAnalysis(x) && inP(x) && share(x,who)>0).length;
   const d = prTot>0 ? (pTot-prTot)/prTot*100 : null;
   const days = selMonth===null ? null : (year===today.getFullYear() && selMonth===today.getMonth() ? today.getDate() : new Date(year, selMonth+1, 0).getDate());
-  $('#kpis').innerHTML = [
-    ['Spese · '+pLbl, eur(pTot), d===null ? '' : `<small class="${d>0?'up':'down'}">${d>0?'+':''}${d.toFixed(0)}% rispetto a ${esc(prevLbl)}</small>`],
-    selMonth===null ? ['Media al mese', eur(act ? sum/act : 0), `<small class="sub">su ${act} mesi con spese</small>`] : ['Al giorno', eur(days ? pTot/days : 0), `<small class="sub">su ${days} giorni</small>`],
-    ['Numero di spese', String(n), ''],
-    ['Spesa più alta', (()=>{ const t = items.filter(x=>inAnalysis(x)&&inP(x)).sort((a,b)=>share(b,who)-share(a,who))[0]; return t ? eur(share(t,who)) : '—'; })(), (()=>{ const t = items.filter(x=>inAnalysis(x)&&inP(x)).sort((a,b)=>share(b,who)-share(a,who))[0]; return t ? `<small class="sub">${esc(t.descr)}</small>` : ''; })()]
-  ].map(([a,b,c])=>`<div class="kpi"><div>${esc(a)}</div><div>${b}</div>${c}</div>`).join('');
+  { const xs = items.filter(x=>inAnalysis(x) && inP(x)); let tot=0, bl=0, me=0;
+    for(const x of xs){ tot += x.importo; if(isBillX(x)) bl += x.importo; me += x.quote?.[ME]||0; }
+    $('#sumT').textContent = (selMonth===null ? 'Il '+year : MS[selMonth]+(year!==today.getFullYear()?' '+year:'')) + ' in casa';
+    $('#sumV').textContent = eur(tot); $('#sumMe').textContent = eur(me);
+    const sp = tot - bl; $('#sumBar').innerHTML = tot>0 ? `<i style="flex:${sp};background:#00B386"></i>${bl>0?`<i style="flex:${bl};background:#0A9CFF"></i>`:''}` : '';
+    $('#sumLeg').innerHTML = `<i class="dot" style="background:#00B386;margin-right:5px"></i>Spese ${eur0(sp)}` + (withBills ? ` &nbsp; <i class="dot" style="background:#0A9CFF;margin-right:5px"></i>Bollette ${eur0(bl)}` : ' · bollette escluse'); }
   $('#allYear').setAttribute('aria-pressed', selMonth===null);
   $('#cT').textContent = 'Per categoria · ' + pLbl;
   const xs = items.filter(x=>inAnalysis(x) && inP(x));
@@ -711,7 +722,7 @@ function openAdd(x, pre){
     if(Math.abs(a-b2)<=0.011) split='eq'; else if(b2<0.005) split='only_'+IDS[0]; else if(a<0.005) split='only_'+IDS[1]; else split='exact'; }
   form = {base, split, catTouched: !!(x||pre), p1: x?.quote?.[IDS[0]] ?? null, p2: x?.quote?.[IDS[1]] ?? null};
   const isBill = !x && !!base.bolletta;
-  $('#addT').textContent = isBill ? 'Bolletta pagata' : x ? 'Modifica spesa' : 'Aggiungi spesa';
+  $('#addT').textContent = isBill ? 'Bolletta pagata: come la dividete?' : x ? 'Modifica spesa' : 'Aggiungi spesa';
   $('#fSave').textContent = isBill ? 'Segna pagata e salva' : 'Salva spesa'; $('#fDate').parentNode.firstChild.textContent = isBill ? 'Pagata il' : 'Data';
   $('#fDesc').value = base.descr||''; $('#fAmt').value = base.importo!=null ? String(base.importo).replace('.',',') : ''; $('#fDate').value = base.data; $('#fNote').value = base.note||'';
   $('#fP1').value = split==='exact' ? String(form.p1).replace('.',',') : ''; $('#fP2').value = split==='exact' ? String(form.p2).replace('.',',') : '';
@@ -792,6 +803,14 @@ $('#fCatBtn').onclick = () => { $('#catQ').value=''; drawPicker(); $('#catOv').c
 $('#catQ').addEventListener('input', drawPicker);
 
 /* ---------- dettaglio ---------- */
+/* le spese che sono bollette: il tasto rosso apre la scheda Bollette su quella bolletta */
+const BILL_CAT = {elettricita:'luce', gas:'gas', acqua:'acqua', spazzatura:'tari'};
+function trovaBolletta(x){ const t = billTipo(x), pool = bills.filter(b=>b.tipo===t); if(!pool.length) return null;
+  const ts = s => s ? new Date(s+'T12:00').getTime() : 0, w = ts(x.data);
+  const score = b => (Math.abs((+b.importo||0) - (+x.importo||0)) < 0.06 ? 0 : 1e13) + Math.abs(ts(b.pagataIl||b.scadenza) - w);
+  return pool.sort((a,c)=>score(a)-score(c))[0].id; }
+function billTipo(x){ if(x.bolletta){ const b = bills.find(y=>y.id===x.bolletta); if(b) return b.tipo; } if(x.tipo==='pagamento') return null; if(BILL_CAT[x.cat]) return BILL_CAT[x.cat];
+  const d = (x.descr||'').toLowerCase(); return /\bluce\b|energia|enel/.test(d) ? 'luce' : /\bgas\b/.test(d) ? 'gas' : /acqua/.test(d) ? 'acqua' : /\btari\b|rifiuti/.test(d) ? 'tari' : null; }
 function openItem(id){
   const x = items.find(i=>i.id===id); if(!x) return;
   const c = cat(x.cat), g = x.tipo==='pagamento' ? {n:'Pagamento',p:'var(--payP)',t:'var(--pay)'} : G[c.g];
@@ -800,8 +819,10 @@ function openItem(id){
   const [y,m] = ym(x.data);
   $('#vwBody').innerHTML = `<div class="card" style="background:${g.p};color:${g.t};margin-bottom:12px;display:flex;gap:14px;align-items:center">${tile(x.cat)}<div><div class="sub" style="color:inherit">${+x.data.slice(8,10)} ${MS[m].toLowerCase()} ${y}</div><div class="big" style="color:var(--ink)">${eur(x.importo)}</div></div></div>
     ${x.tipo==='pagamento' ? '' : `<div class="card dl" style="margin-bottom:12px"><div style="grid-column:1/-1"><span>${x.pagati?'2 persone hanno pagato':'Ha pagato'}</span>${x.pagati?eur(x.importo):esc(PEOPLE[x.pagatoDa])+' · '+eur(x.importo)}</div>${IDS.map(p=>`<div style="grid-column:1/-1"><span>${esc(PEOPLE[p])}</span>Ha pagato ${eur(paidBy(x,p))} e deve ${eur(x.quote?.[p]||0)}</div>`).join('')}${x.ripeti?`<div style="grid-column:1/-1"><span>Si ripete</span>${ripLbl(x.ripeti)} · prossima il ${fdate(addMonths(x.data,x.ripeti))}</div>`:''}${x.note?`<div style="grid-column:1/-1"><span>Note</span>${esc(x.note)}</div>`:''}${x.fonte==='splitwise'?'<div style="grid-column:1/-1"><span>Origine</span>Importata da Splitwise</div>':''}</div>`}
+    ${billTipo(x) ? '<button class="btn danger" type="button" id="vBill" style="width:100%;margin-bottom:12px">Apri la bolletta</button>' : ''}
     <div class="row" style="justify-content:flex-start">${x.tipo==='pagamento'?'':'<button class="btn" type="button" id="vEdit">Modifica</button>'}<button class="btn ghost" type="button" id="vDel">Elimina</button></div><div id="vConfirm" style="margin-top:12px"></div>`;
   $('#vwOv').classList.add('on');
+  const vb = $('#vBill'); if(vb) vb.onclick = () => { $('#vwOv').classList.remove('on'); const id = x.bolletta || trovaBolletta(x); if(id) mostraBolletta(id); else location.hash = 'bollette'; };
   const ed = $('#vEdit'); if(ed) ed.onclick = () => { $('#vwOv').classList.remove('on'); openAdd(x); };
   $('#vDel').onclick = () => { $('#vConfirm').innerHTML = `<div class="note">Eliminare questa ${x.tipo==='pagamento'?'registrazione':'spesa'}? Il saldo verrà ricalcolato. <button class="btn danger" type="button" id="vDelOk" style="margin-left:8px">Elimina</button></div>`;
     $('#vDelOk').onclick = async () => { try{ await removeItem(x.id); $('#vwOv').classList.remove('on'); }catch(e){ $('#vConfirm').innerHTML = '<div class="note">Non riesco a eliminare, riprova.</div>'; } }; };
@@ -833,7 +854,12 @@ document.addEventListener('change', e => {
   if(e.target.id==='payTo') $('#payFrom').value = other(e.target.value);
 });
 $('#q').addEventListener('input', renderSpese);
+function setSearch(on){ $('#q').hidden = !on; $('#fChips').hidden = on; $('#qBtn').setAttribute('aria-expanded', String(on)); if(on) $('#q').focus(); else if($('#q').value){ $('#q').value = ''; renderSpese(); } }
+$('#qBtn').onclick = () => setSearch($('#q').hidden);
+$('#q').addEventListener('keydown', e => { if(e.key==='Escape') setSearch(false); });
+$('#q').addEventListener('blur', () => { if(!$('#q').value.trim()) setTimeout(()=>{ if(document.activeElement!==$('#qBtn')) setSearch(false); }, 150); });
 $('#rentChip').onclick = () => { withRent = !withRent; renderAnalisi(); };
+$('#billChip').onclick = () => { withBills = !withBills; renderAnalisi(); };
 $('#allYear').onclick = () => { selMonth = null; renderAnalisi(); };
 $('#addTop').onclick = () => openAdd(); $('#addNav').onclick = () => openAdd();
 $('#payForm').addEventListener('submit', async e => {
@@ -857,7 +883,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '3.2';
+const APP_VERSION = '3.3';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -939,7 +965,7 @@ function renderDue(){
   if(!list.length){ box.innerHTML = ''; return; }
   const oggi = iso(new Date());
   box.innerHTML = `<div class="due"><h2>Bollette da pagare <span>${list.length}</span></h2>${list.map(b=>{ const late = b.scadenza && b.scadenza < oggi;
-    return `<div class="bl">${tile(BT[b.tipo]?.cat || 'ute_altro')}<div class="t"><div>${esc(billName(b))}</div><div>${b.scadenza ? `<span class="${late?'late':''}">${late?'Scaduta il':'Scade il'} ${esc(fdate(b.scadenza))}</span>` : 'Senza scadenza'}</div></div><div class="v">${eur(b.importo)}</div><button class="btn" type="button" data-paybill="${esc(b.id)}">Pagata</button></div>`; }).join('')}</div>`;
+    return `<div class="bl">${tile(BT[b.tipo]?.cat || 'ute_altro')}<div class="t" data-showbill="${esc(b.id)}"><div>${esc(billName(b))}</div><div>${b.scadenza ? `<span class="${late?'late':''}">${late?'Scaduta il':'Scade il'} ${esc(fdate(b.scadenza))}</span>` : 'Senza scadenza'}</div></div><div class="v">${eur(+b.importo)}</div><button class="btn" type="button" data-paybill="${esc(b.id)}">Pagata</button></div>`; }).join('')}</div>`;
 }
 window.pagaBolletta = function(b){
   if(b && !bills.some(x=>x.id===b.id)) bills.push(b);
@@ -956,7 +982,12 @@ async function loadBills(){
   const c = cfg(); if(!c.url || !c.key) return;
   try{ const r = await fetch(qs(c.url, {k:c.key}), { redirect:'follow' }); const j = await r.json(); if(Array.isArray(j?.bollette)){ bills = j.bollette.map(b=>({...b, tipo:String(b.tipo||'').toLowerCase()})); store.set('cacheBollette', JSON.stringify(bills)); render(); } }catch(e){}
 }
-document.addEventListener('click', e => { const pb = e.target.closest('[data-paybill]'); if(pb){ const b = bills.find(x=>x.id===pb.dataset.paybill); if(b) window.pagaBolletta(b); } });
+function mostraBolletta(id){ try{ localStorage.setItem('apriBollettaId', id); }catch(e){} location.hash = 'bollette';
+  setTimeout(()=>{ try{ $('#bolFrame')?.contentWindow?.apriBollettaId?.(id); }catch(e){} }, 300); }
+document.addEventListener('click', e => {
+  const pb = e.target.closest('[data-paybill]'); if(pb){ const b = bills.find(x=>x.id===pb.dataset.paybill); if(b) window.pagaBolletta(b); return; }
+  const sb = e.target.closest('[data-showbill]'); if(sb) mostraBolletta(sb.dataset.showbill);
+});
 
 /* ---------- lettura ---------- */
 let loading = false;
