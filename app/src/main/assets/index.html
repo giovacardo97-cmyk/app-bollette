@@ -515,10 +515,11 @@ function payBoxHtml(b){
     ? `<div class="paybox done"><span class="ok">✓ Pagata${b.pagataIl?' il '+esc(fd(b.pagataIl)):''}</span><button class="btn ghost" type="button" id="payUndo">Annulla pagamento</button><span class="sub" id="payMsg"></span></div>`
     : `<form class="paybox" id="payForm" novalidate><button class="btn" type="button" id="payBtn">Pagata</button><span class="payrow" hidden><label>Pagata il<input type="date" id="payDate"></label><button class="btn" type="submit" id="payOk">Conferma</button></span><span class="sub" id="payMsg"></span></form>`;
 }
+let payBill = null;
 function wirePay(save){
   const f = $('#payForm');
   if(f){
-    $('#payBtn').onclick = () => { $('#payBtn').style.display = 'none'; f.querySelector('.payrow').hidden = false; $('#payDate').value = iso(new Date()); $('#payOk').focus(); };
+    $('#payBtn').onclick = () => { $('#payBtn').style.display = 'none'; f.querySelector('.payrow').hidden = false; $('#payDate').value = prossimo15(payBill); $('#payOk').focus(); };
     $('#payDate').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); f.requestSubmit(); } });
     f.onsubmit = async e => { e.preventDefault(); const v = $('#payDate').value || iso(new Date()); $('#payOk').disabled = true; $('#payMsg').textContent = 'Salvo…';
       try{ await save(true, v); }catch(err){ $('#payOk').disabled = false; $('#payMsg').textContent = err.message || 'Non riesco a salvare, riprova.'; } };
@@ -584,7 +585,7 @@ function openBill(id){
       try{ await post({ azione:'elimina', id:b.id }); bills = bills.filter(x=>x.id!==b.id); $('#vwOv').classList.remove('on'); render(); load(); }
       catch(err){ $('#vDelBox').innerHTML = `<span class="err">${esc(err.message)}</span>`; $('#vDel').style.display = ''; } }; };
   if(pdf) showPdf(b);
-  wirePay(async (paid, date) => {
+  payBill = b; wirePay(async (paid, date) => {
     const c = cfg(); if(!c.url) throw new Error('Collega prima il foglio dall\'ingranaggio.');
     const url = c.url + (c.url.includes('?')?'&':'?') + 'k=' + encodeURIComponent(c.key) + '&azione=' + (paid?'paga':'annulla') + '&id=' + encodeURIComponent(b.id) + '&data=' + encodeURIComponent(date);
     let j; try{ const r = await fetch(url, { redirect:'follow' }); j = await r.json(); }catch(e){ throw new Error('Non riesco a raggiungere il foglio. Controlla la connessione.'); }
@@ -672,7 +673,7 @@ function openForm(b){
       <label class="full">Indirizzo<input name="fornitura" value="${esc(v.fornitura||'')}" autocomplete="off"></label>
       <label class="full">Note<textarea name="note" rows="2">${esc(v.note||'')}</textarea></label>
       <label class="chk"><input type="checkbox" name="pagata" ${v.pagata?'checked':''}>Già pagata</label>
-      <label data-pagil>Pagata il<input type="date" name="pagataIl" value="${esc(v.pagataIl||iso(new Date()))}"></label>
+      <label data-pagil>Pagata il<input type="date" name="pagataIl" value="${esc(v.pagataIl||prossimo15(v))}"></label>
       <div class="full row" style="justify-content:flex-start;align-items:center"><button class="btn" type="submit" id="upSave">${nuovo?'Salva nel foglio':'Salva le modifiche'}</button><span class="sub" id="upMsg"></span></div>
     </form>`;
   const f = $('#upForm');
@@ -684,6 +685,7 @@ function openForm(b){
     f.querySelector('[data-pagil]').hidden = !f.pagata.checked; };
   f.tipo.onchange = () => { if(nuovo){ const l = last(f.tipo.value); f.fornitore.value = l?.fornitore || ''; } sync(); };
   f.pagata.onchange = sync; sync();
+  if(!v.pagataIl){ f.pagataIl.oninput = () => { f.pagataIl.dataset.mano = '1'; }; const p15 = () => { if(!f.pagataIl.dataset.mano) f.pagataIl.value = prossimo15({al: f.tipo.value==='extra' ? f.dal.value : f.al.value}); }; f.al.addEventListener('change', p15); f.dal.addEventListener('change', p15); }
   $('#upFile').onchange = e => { upFiles = [...e.target.files]; $('#upList').innerHTML = upFiles.map(x=>`<div><span>${esc(x.name)}</span><span class="sub">${num(x.size/1024)} KB</span></div>`).join(''); };
   f.onsubmit = async e => { e.preventDefault(); const msg = $('#upMsg'); msg.className = 'sub';
     const n = x => { const t = String(x||'').trim().replace(/\s|€/g,''); if(!t) return null; const v = Number(t.includes(',') ? t.replace(/\./g,'').replace(',','.') : t); return isFinite(v) ? v : NaN; };
@@ -700,7 +702,7 @@ function openForm(b){
       const file = await preparaFile(upFiles);
       const bol = { id: b?.id, tipo:k, fornitore:f.fornitore.value.trim(), dal:f.dal.value, al: k==='extra' ? f.dal.value : f.al.value, importo: imp, scadenza: f.scadenza.value,
         consumo: cons, unita: cons!=null ? T[k].u : '', lettura: noCons(k) ? '' : f.lettura.value, fornitura: f.fornitura.value.trim(), note: f.note.value.trim(),
-        pagata: f.pagata.checked, pagataIl: f.pagata.checked ? (f.pagataIl.value || iso(new Date())) : '' };
+        pagata: f.pagata.checked, pagataIl: f.pagata.checked ? (f.pagataIl.value || prossimo15({al: f.al.value || f.dal.value})) : '' };
       msg.textContent = 'Salvo nel foglio…';
       const r = await post({ azione: nuovo ? 'aggiungi' : 'modifica', bolletta: bol, file: file ? { mime:file.mime, base64:file.base64 } : null });
       if(file) pdfCache.set(r.id, file.bytes);
@@ -872,9 +874,12 @@ async function load(){
 }
 
 /* ---------- novità della versione: mostrate una volta sola ---------- */
-const APP_VERSION = '2.2';
+/* la data proposta per «Pagata il»: il 15 del mese dopo la fine del periodo, insieme all'affitto */
+function prossimo15(b){ const m = /^(\d{4})-(\d{2})/.exec(b?.al||''); if(m) return iso(new Date(+m[1], +m[2], 15)); const d=new Date(); return iso(new Date(d.getFullYear(), d.getMonth()+(d.getDate()>15?1:0), 15)); }
+const APP_VERSION = '2.3';
 $('#verFoot').textContent = 'Le mie bollette · Versione ' + APP_VERSION; $('#verSet').textContent = APP_VERSION;
 const NOVITA = { ver: APP_VERSION, voci: [
+  ['Pagata il 15', 'Quando segni pagata una bolletta, la data proposta è il 15 del mese dopo il periodo della bolletta, insieme all\'affitto. Puoi sempre cambiarla.'],
   ['Intestazione nuova', 'Icona e titolo sulla stessa riga. Per aggiornare tocca la freccia: gira mentre legge il foglio e sotto il titolo vedi l\'ora dell\'ultimo aggiornamento.'],
   ['Tocchi puliti', 'Toccando i tasti non compare più il riquadro azzurro: il tasto si rimpicciolisce un attimo.'],
   ['Colori nuovi', 'Luce, gas, acqua, TARI ed Extra hanno colori più vivaci, che si distinguono meglio nei grafici.'],
