@@ -368,13 +368,13 @@ body.nofade{padding-bottom:0}
 <div id="fMore" hidden class="f">
 <div><div class="sub" style="font-weight:600;margin-bottom:6px">Pagato da</div><div class="seg" id="fPayer"></div></div>
 <div class="two" id="fPays" hidden>
-<label id="fPay1L">Giovanni<input id="fPay1" inputmode="decimal" autocomplete="off" placeholder="metà"></label>
-<label id="fPay2L">Simona<input id="fPay2" inputmode="decimal" autocomplete="off" placeholder="metà"></label>
+<label id="fPay1L">Giovi<input id="fPay1" inputmode="decimal" autocomplete="off" placeholder="metà"></label>
+<label id="fPay2L">Simo<input id="fPay2" inputmode="decimal" autocomplete="off" placeholder="metà"></label>
 </div>
 <div><div class="sub" style="font-weight:600;margin-bottom:6px">Come si divide</div><div class="seg" id="fSplit"></div></div>
 <div class="two" id="fParts" hidden>
-<label id="fP1L">Giovanni<input id="fP1" inputmode="decimal" autocomplete="off"></label>
-<label id="fP2L">Simona<input id="fP2" inputmode="decimal" autocomplete="off"></label>
+<label id="fP1L">Giovi<input id="fP1" inputmode="decimal" autocomplete="off"></label>
+<label id="fP2L">Simo<input id="fP2" inputmode="decimal" autocomplete="off"></label>
 </div>
 </div>
 <div class="two">
@@ -429,7 +429,8 @@ body.nofade{padding-bottom:0}
 <script>
 {
 /* ---------- persone ---------- */
-const PEOPLE = {giovanni:'Giovanni', simona:'Simona'};
+const PEOPLE = {giovanni:'Giovi', simona:'Simo'};   /* nomi mostrati nell'app */
+const FULL = {giovanni:'Giovanni', simona:'Simona'}; /* nomi scritti nel foglio */
 const NICK = {giovanni:'Giovi', simona:'Simo'};
 const IDS = Object.keys(PEOPLE);
 let ME = 'giovanni';
@@ -896,7 +897,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '3.9';
+const APP_VERSION = '3.91';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -909,13 +910,13 @@ const CN = Object.fromEntries(CATS.map(c=>[c.n.toLowerCase(), c.k]));
 Object.assign(CN, Object.fromEntries(Object.entries({'alimentari':'alimentari', 'altro cibo':'cibo_altro', 'altro intrattenimento':'intr_altro', 'cinema e streaming':'cinema', 'abbigliamento':'abbigliamento', 'altro personale':'pers_altro', 'asilo/infanzia':'infanzia', 'istruzione':'istruzione', 'spese mediche':'mediche', 'altro trasporti':'trasp_altro', 'autobus/treno':'bus', 'bicicletta':'bici', 'carburante':'carburante', 'altro utenze':'ute_altro', 'energia elettrica':'elettricita', 'riscaldamento/gas':'gas', 'spazzatura':'spazzatura', 'tv/telefono/internet':'internet'}).filter(([n])=>!(n in CN))));
 const RIPN = {sett:'Ogni settimana',1:'Ogni mese',2:'Ogni 2 mesi',3:'Ogni 3 mesi',12:'Ogni anno'};
 const RIPK = Object.fromEntries(Object.entries(RIPN).map(([k,v])=>[v.toLowerCase(), k==='sett'?'sett':+k]));
-const PK = n => { const t = String(n||'').trim().toLowerCase(); return t==='entrambi' ? 'entrambi' : IDS.find(p=>PEOPLE[p].toLowerCase()===t) || ''; };
+const PK = n => { const t = String(n||'').trim().toLowerCase(); return t==='entrambi' ? 'entrambi' : IDS.find(p=>FULL[p].toLowerCase()===t || PEOPLE[p].toLowerCase()===t) || ''; };
 const num = v => { if(v===''||v===null||v===undefined) return null; const n = typeof v==='number' ? v : parseNum(v); return Number.isFinite(n) ? n : null; };
 function toRow(x){
   const pay = x.tipo==='pagamento', c = cat(x.cat);
   const paid = p => x.pagati ? (x.pagati[p]||0) : (x.pagatoDa===p ? x.importo : 0);
   return { 'ID':x.id, 'Data':x.data, 'Descrizione':x.descr||'', 'Categoria':pay?'':c.n, 'Gruppo':pay?'Pagamento':G[c.g].n, 'Importo (€)':x.importo,
-    'Tipo':pay?'Pagamento':'Spesa', 'Pagato da':PEOPLE[x.pagatoDa]||'Entrambi', 'A chi':pay?(PEOPLE[x.a]||''):'',
+    'Tipo':pay?'Pagamento':'Spesa', 'Pagato da':FULL[x.pagatoDa]||'Entrambi', 'A chi':pay?(FULL[x.a]||''):'',
     'Quota Giovanni (€)':pay?'':(x.quote?.giovanni||0), 'Quota Simona (€)':pay?'':(x.quote?.simona||0),
     'Pagato Giovanni (€)':pay?'':paid('giovanni'), 'Pagato Simona (€)':pay?'':paid('simona'),
     'Si ripete':RIPN[x.ripeti]||'', 'Serie':x.serie||'', 'Note':x.note||'', 'Fonte':x.fonte==='splitwise'?'Splitwise':(x.fonte||'App'), 'Creato':x.creato||new Date().toISOString(), 'Bolletta':x.bolletta||'' };
