@@ -270,7 +270,7 @@ body.nofade{padding-bottom:0}
 <div class="sumbig" id="sumV">—</div>
 <div class="sbar" id="sumBar"></div>
 <div class="sub" id="sumLeg"></div>
-<div class="summe">La tua metà: <b id="sumMe">—</b></div>
+<div class="summe"><span id="sumMeL">Metà di Giovi</span>: <b id="sumMe">—</b></div>
 </div>
 <div class="grid two">
 <div class="grid">
@@ -335,7 +335,7 @@ body.nofade{padding-bottom:0}
 </div>
 <div class="card">
 <h2>Chi sei su questo dispositivo</h2>
-<div class="sub" style="margin:4px 0 12px">Serve per scrivere «hai prestato» o «devi restituire» dal tuo punto di vista.</div>
+<div class="sub" style="margin:4px 0 12px">Serve solo per i colori: in verde i soldi che l'altro deve a te, in arancione quelli che devi tu.</div>
 <div class="seg" id="meSeg"></div>
 </div>
 </div>
@@ -548,28 +548,25 @@ function inAnalysis(x){ return x.tipo!=='pagamento' && (withRent || x.cat!=='aff
 function sumBy(filter, who){ let s = 0; for(const x of items) if(inAnalysis(x) && filter(x)) s += share(x, who); return s; }
 const sorted = () => [...items].sort((a,b)=> (b.data||'').localeCompare(a.data||'') || (b.creato||'').localeCompare(a.creato||''));
 
-/* ---------- riga spesa, dal tuo punto di vista ---------- */
+/* ---------- riga spesa: sempre coi nomi (l'app la usano tutti e due); verde se l'altro deve a chi usa l'app, arancione se è il contrario ---------- */
 function rowHtml(x, plain){
-  const [y,m] = ym(x.data); const d = +x.data.slice(8,10); const O = other(ME);
+  const [y,m] = ym(x.data); const d = +x.data.slice(8,10);
   let sub, right = '';
+  const deve = (chi, v) => `<small class="${chi===ME?'owe':'lent'}">${esc(PEOPLE[chi])} deve</small><b class="${chi===ME?'owe':'lent'}">${eur(v)}</b>`;
   if(plain && x.tipo!=='pagamento'){
     sub = esc(cat(x.cat).n) + (x.note ? ' · ' + esc(x.note) : '');
     right = `<small class="nil">spesa</small><b>${eur(x.importo)}</b>`;
   } else if(x.tipo==='pagamento'){
-    sub = `${x.pagatoDa===ME?'Hai':esc(PEOPLE[x.pagatoDa])+' ha'} pagato ${x.a===ME?'te':esc(PEOPLE[x.a])}`;
+    sub = `${esc(PEOPLE[x.pagatoDa])} ha pagato ${esc(PEOPLE[x.a])}`;
     right = `<small class="nil">pagamento</small><b>${eur(x.importo)}</b>`;
   } else if(x.pagati){
-    const net = r2(paidBy(x,ME) - (x.quote?.[ME]||0));
-    sub = `Avete pagato in due ${eur(x.importo)}`;
-    right = Math.abs(net)<0.005 ? `<small class="nil">ognuno la sua parte</small><b class="nil">${eur(x.quote?.[ME]||0)}</b>` : net>0 ? `<small class="lent">hai prestato</small><b class="lent">${eur(net)}</b>` : `<small class="owe">devi restituire</small><b class="owe">${eur(-net)}</b>`;
-  } else if(x.pagatoDa===ME){
-    const lent = x.quote?.[O]||0;
-    sub = lent>0 ? `Hai pagato ${eur(x.importo)}` : 'Hai pagato per te stesso';
-    right = lent>0 ? `<small class="lent">hai prestato</small><b class="lent">${eur(lent)}</b>` : `<small class="nil">solo tua</small><b class="nil">${eur(x.importo)}</b>`;
+    const [A,B] = IDS, net = r2(paidBy(x,A) - (x.quote?.[A]||0));
+    sub = `${esc(PEOPLE[A])} e ${esc(PEOPLE[B])}, ${eur(x.importo)}`;
+    right = Math.abs(net)<0.005 ? `<small class="nil">metà a testa</small><b class="nil">${eur(x.quote?.[ME]||0)}</b>` : net>0 ? deve(B, net) : deve(A, -net);
   } else {
-    const owe = x.quote?.[ME]||0;
-    sub = `${esc(PEOPLE[x.pagatoDa])} ha pagato ${eur(x.importo)}`;
-    right = owe>0 ? `<small class="owe">devi restituire</small><b class="owe">${eur(owe)}</b>` : `<small class="nil">non coinvolto</small>`;
+    const p = x.pagatoDa, O = other(p), q = x.quote?.[O]||0;
+    sub = `${esc(PEOPLE[p])} ha pagato ${eur(x.importo)}`;
+    right = q>0.005 ? deve(O, q) : `<small class="nil">solo di ${esc(PEOPLE[p])}</small><b class="nil">${eur(x.importo)}</b>`;
   }
   const title = x.tipo==='pagamento' ? 'Pagamento' : esc(x.descr) + (x.ripeti ? ' <span class="sub" title="Si ripete">↻</span>' : '');
   return `<button type="button" class="item" data-open="${esc(x.id)}"><span class="d"><small>${MSS[m]}</small><b>${String(d).padStart(2,'0')}</b></span>${tile(x.cat)}<span class="t"><div>${title}</div><div>${sub}</div></span><span class="r">${right}</span></button>`;
@@ -579,7 +576,7 @@ function rowHtml(x, plain){
 function renderSpese(){
   renderDue();
   const b = balances(), me = b[ME], O = PEOPLE[other(ME)];
-  $('#hBal').innerHTML = (!loaded ? 'Carico…' : Math.abs(me)<0.005 ? 'Tra voi siete <b class="l">in pari</b>' : me<0 ? `Devi <b class="o">${eur(-me)}</b> a ${esc(O)}` : `${esc(O)} ti deve <b class="l">${eur(me)}</b>`) + ' <span class="go" aria-hidden="true">Saldi ›</span>'; $('#hBal').className = 'saldo' + (!loaded || Math.abs(me)<0.005 ? '' : me<0 ? ' o' : ' l');
+  $('#hBal').innerHTML = (!loaded ? 'Carico…' : Math.abs(me)<0.005 ? 'Tra voi siete <b class="l">in pari</b>' : me<0 ? `${esc(PEOPLE[ME])} deve <b class="o">${eur(-me)}</b> a ${esc(O)}` : `${esc(O)} deve <b class="l">${eur(me)}</b> a ${esc(PEOPLE[ME])}`) + ' <span class="go" aria-hidden="true">Saldi ›</span>'; $('#hBal').className = 'saldo' + (!loaded || Math.abs(me)<0.005 ? '' : me<0 ? ' o' : ' l');
   const cy = today.getFullYear(), cm = today.getMonth(); const inM = x => { const [y,m] = ym(x.data); return y===cy && m===cm && x.tipo!=='pagamento'; };
 
   const used = GK.filter(g => items.some(x => x.tipo!=='pagamento' && cat(x.cat).g===g));
@@ -662,7 +659,7 @@ function renderAnalisi(){
   { const xs = items.filter(x=>inAnalysis(x) && inP(x)); let tot=0, bl=0, me=0;
     for(const x of xs){ tot += x.importo; if(isBillX(x)) bl += x.importo; me += x.quote?.[ME]||0; }
     $('#sumT').textContent = (selMonth===null ? 'Il '+year : MS[selMonth]+(year!==today.getFullYear()?' '+year:'')) + ' in casa';
-    $('#sumV').textContent = eur(tot); $('#sumMe').textContent = eur(me);
+    $('#sumV').textContent = eur(tot); $('#sumMe').textContent = eur(me); $('#sumMeL').textContent = 'Metà di ' + PEOPLE[ME];
     const sp = tot - bl; $('#sumBar').innerHTML = tot>0 ? `<i style="flex:${sp};background:#00B386"></i>${bl>0?`<i style="flex:${bl};background:#0A9CFF"></i>`:''}` : '';
     $('#sumLeg').innerHTML = `<i class="dot" style="background:#00B386;margin-right:5px"></i>Spese ${eur0(sp)}` + (withBills ? ` &nbsp; <i class="dot" style="background:#0A9CFF;margin-right:5px"></i>Bollette ${eur0(bl)}` : ' · bollette escluse'); }
   $('#allYear').setAttribute('aria-pressed', selMonth===null);
@@ -688,8 +685,8 @@ function renderAnalisi(){
 /* ---------- SALDI ---------- */
 function renderSaldi(){
   const b = balances(), me = b[ME], O = other(ME);
-  $('#sBig').innerHTML = Math.abs(me)<0.005 ? 'Siete in pari' : me<0 ? `<span class="owe">Devi ${eur(-me)}</span>` : `<span class="lent">Ti deve ${eur(me)}</span>`;
-  $('#sSub').textContent = Math.abs(me)<0.005 ? 'Nessuno deve niente.' : me<0 ? `Sei tu a dover dare ${eur(-me)} a ${PEOPLE[O]}.` : `${PEOPLE[O]} deve darti ${eur(me)}.`;
+  $('#sBig').innerHTML = Math.abs(me)<0.005 ? 'Siete in pari' : me<0 ? `<span class="owe">${esc(PEOPLE[ME])} deve ${eur(-me)}</span>` : `<span class="lent">${esc(PEOPLE[O])} deve ${eur(me)}</span>`;
+  $('#sSub').textContent = Math.abs(me)<0.005 ? 'Nessuno deve niente.' : me<0 ? `${PEOPLE[ME]} deve dare ${eur(-me)} a ${PEOPLE[O]}.` : `${PEOPLE[O]} deve dare ${eur(me)} a ${PEOPLE[ME]}.`;
   const opts = sel => IDS.map(p=>`<option value="${p}" ${p===sel?'selected':''}>${esc(PEOPLE[p])}</option>`).join('');
   const from = me<0 ? ME : O; if(!$('#payFrom').dataset.touched){ $('#payFrom').innerHTML = opts(from); $('#payTo').innerHTML = opts(other(from)); $('#payAmt').value = Math.abs(me)>=0.005 ? Math.abs(me).toFixed(2).replace('.',',') : ''; $('#payDate').value = iso(new Date()); }
   const pays = sorted().filter(x=>x.tipo==='pagamento');
