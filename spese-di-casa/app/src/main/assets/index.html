@@ -222,6 +222,19 @@ body.nofade{padding-bottom:0}
 .due .bl .t .late{color:var(--owe);font-weight:700}
 .due .bl .v{font-weight:800;font-size:16px;white-space:nowrap;text-align:right}
 .due .bl .btn{height:38px;padding:0 14px;font-size:13px}
+
+/* blocco 1: pareggia, chi sei, bollette da controllare, affitto nei totali, note */
+.srow{display:flex;gap:8px;align-items:stretch}.srow .saldo{flex:1}
+.pz{height:auto;padding:0 14px;border-radius:16px;font-size:13px}
+.month .mh{display:flex;gap:8px;align-items:center}
+.rt{font:inherit;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer}
+.rt[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#16181D}
+.item .t .nt{font-style:italic;font-size:12px}
+.bchk{background:var(--card);border-radius:22px;padding:14px 16px 8px;margin-bottom:12px;border:2px solid var(--owe)}
+.bchk h2{display:flex;align-items:center;gap:8px;margin:0 0 2px}.bchk h2 span{background:var(--owe);color:#fff;font-size:12px;font-weight:800;border-radius:10px;padding:1px 8px}
+.bchk .bl{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.bchk .bl:first-of-type{border-top:0}.bchk .bl .t{flex:1;min-width:150px}.bchk .bl .t div:first-child{font-weight:700;font-size:14.5px}.bchk .bl .t div+div{font-size:12.5px;color:var(--mut)}
+.bchk .bl .btn{height:36px;padding:0 13px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -244,7 +257,7 @@ body.nofade{padding-bottom:0}
 <div id="dueBox"></div>
 <div class="grid two">
 <div class="grid" style="gap:12px">
-<a class="saldo" href="#saldi" id="hBal">Calcolo il saldo…</a>
+<div class="srow"><a class="saldo" href="#saldi" id="hBal">Calcolo il saldo…</a><button type="button" class="btn pz" id="pzBtn" hidden>Pareggia</button></div>
 <div class="frow"><button type="button" class="lens" id="qBtn" aria-label="Cerca" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></button><input type="search" id="q" placeholder="Cerca una spesa, un negozio…" aria-label="Cerca" hidden><div class="chips" id="fChips"></div></div>
 <div id="list"></div>
 </div>
@@ -345,6 +358,7 @@ body.nofade{padding-bottom:0}
 
 <!-- BOLLETTE -->
 <section class="view" id="v-bollette">
+<div id="bolCheck"></div>
 <div id="bolEmbed" class="embedBox"></div>
 </section>
 </div>
@@ -385,6 +399,27 @@ body.nofade{padding-bottom:0}
 <label>Note<input id="fNote" autocomplete="off"></label>
 <div class="row" style="justify-content:flex-start"><button class="btn lime" type="submit" id="fSave">Salva spesa</button><span class="sub" id="fMsg"></span></div>
 </form>
+</div>
+</div>
+
+<!-- foglio: pareggia -->
+<div class="overlay" id="pzOv" role="dialog" aria-modal="true" aria-labelledby="pzT">
+<div class="sheet">
+<div class="row" style="margin-bottom:12px"><h2 id="pzT" style="font-size:22px">Pareggia il saldo</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
+<p id="pzTxt" style="font-size:17px;font-weight:600;margin:0 0 14px"></p>
+<form class="f" id="pzForm" novalidate>
+<label>Data<input type="date" id="pzDate"></label>
+<div class="row" style="justify-content:flex-start"><button class="btn lime" type="submit">Registra il pagamento</button><span class="sub" id="pzMsg"></span></div>
+</form>
+</div>
+</div>
+
+<!-- foglio: chi sei -->
+<div class="overlay" id="whoOv" role="dialog" aria-modal="true" aria-labelledby="whoT">
+<div class="sheet">
+<h2 id="whoT" style="font-size:22px;margin-bottom:6px">Chi sei?</h2>
+<div class="sub" style="margin-bottom:14px">Così l'app colora in verde i soldi che ti spettano e in arancione quelli da dare. Puoi cambiarlo quando vuoi in Saldi.</div>
+<div class="seg quick"><button type="button" data-iam="giovanni">Giovi</button><button type="button" data-iam="simona">Simo</button></div>
 </div>
 </div>
 
@@ -528,7 +563,7 @@ function status(msg){ const s = $('#status'); s.textContent = msg||''; s.style.d
 
 /* ---------- stato ---------- */
 let items = [], db = null, view = 'spese', loaded = false;
-let fCat = 'all', year = today.getFullYear(), selMonth = today.getMonth(), persp = 'casa', withRent = false, withBills = true, selCat = null, totYear = 'all';
+let fCat = 'all', year = today.getFullYear(), selMonth = today.getMonth(), persp = 'casa', withRent = (()=>{ try{ return localStorage.getItem('conAffitto')==='1'; }catch(e){ return false; } })(), withBills = true, selCat = null, totYear = 'all';
 
 /* ---------- conti ---------- */
 const spese = () => items.filter(x => x.tipo !== 'pagamento');
@@ -570,7 +605,7 @@ function rowHtml(x, plain){
     right = q>0.005 ? deve(O, q) : `<small class="nil">solo di ${esc(PEOPLE[p])}</small><b class="nil">${eur(x.importo)}</b>`;
   }
   const title = x.tipo==='pagamento' ? 'Pagamento' : esc(x.descr) + (x.ripeti ? ' <span class="sub" title="Si ripete">↻</span>' : '');
-  return `<button type="button" class="item" data-open="${esc(x.id)}"><span class="d"><small>${MSS[m]}</small><b>${String(d).padStart(2,'0')}</b></span>${tile(x.cat)}<span class="t"><div>${title}</div><div>${sub}</div></span><span class="r">${right}</span></button>`;
+  return `<button type="button" class="item" data-open="${esc(x.id)}"><span class="d"><small>${MSS[m]}</small><b>${String(d).padStart(2,'0')}</b></span>${tile(x.cat)}<span class="t"><div>${title}</div><div>${sub}</div>${x.note && !plain ? `<div class="nt">${esc(x.note)}</div>` : ''}</span><span class="r">${right}</span></button>`;
 }
 
 /* ---------- HOME ---------- */
@@ -578,6 +613,7 @@ function renderSpese(){
   renderDue();
   const b = balances(), me = b[ME], O = PEOPLE[other(ME)];
   $('#hBal').innerHTML = (!loaded ? 'Carico…' : Math.abs(me)<0.005 ? 'Tra voi siete <b class="l">in pari</b>' : me<0 ? `${esc(PEOPLE[ME])} deve <b class="o">${eur(-me)}</b> a ${esc(O)}` : `${esc(O)} deve <b class="l">${eur(me)}</b> a ${esc(PEOPLE[ME])}`) + ' <span class="go" aria-hidden="true">Saldi ›</span>'; $('#hBal').className = 'saldo' + (!loaded || Math.abs(me)<0.005 ? '' : me<0 ? ' o' : ' l');
+  updPz(me);
   const cy = today.getFullYear(), cm = today.getMonth(); const inM = x => { const [y,m] = ym(x.data); return y===cy && m===cm && x.tipo!=='pagamento'; };
 
   const used = GK.filter(g => items.some(x => x.tipo!=='pagamento' && cat(x.cat).g===g));
@@ -585,8 +621,8 @@ function renderSpese(){
   const q = $('#q').value.trim().toLowerCase();
   const list = sorted().filter(x => (fCat==='all' || (fCat==='pagamento' ? x.tipo==='pagamento' : x.tipo!=='pagamento' && cat(x.cat).g===fCat)) && (!q || [x.descr, cat(x.cat).n, G[cat(x.cat).g]?.n, PEOPLE[x.pagatoDa]||'entrambi', x.note].join(' ').toLowerCase().includes(q)));
   const by = []; for(const x of list){ const k = x.data.slice(0,7); if(!by.length || by[by.length-1].k!==k) by.push({k, xs:[]}); by[by.length-1].xs.push(x); }
-  $('#list').innerHTML = !loaded ? '<div class="card empty">Carico le spese…</div>' : by.length ? by.map(g => { const [y,m] = ym(g.k+'-01'); const t = g.xs.filter(x=>x.tipo!=='pagamento').reduce((s,x)=>s+x.importo,0);
-    return `<div class="month"><h3>${MS[m]} ${y}</h3><span class="sub">${eur(t)}</span></div><div class="list">${g.xs.map(x=>rowHtml(x)).join('')}</div>`; }).join('') : '<div class="card empty">Nessuna spesa trovata.</div>';
+  $('#list').innerHTML = !loaded ? '<div class="card empty">Carico le spese…</div>' : by.length ? by.map((g,gi) => { const [y,m] = ym(g.k+'-01'); const t = g.xs.filter(x=>x.tipo!=='pagamento' && (withRent || x.cat!=='affitto')).reduce((s,x)=>s+x.importo,0);
+    return `<div class="month"><h3>${MS[m]} ${y}</h3><span class="mh">${gi===0?`<button type="button" class="rt" data-rent aria-pressed="${withRent}">${withRent?'con affitto':'senza affitto'}</button>`:''}<span class="sub">${eur(t)}</span></span></div><div class="list">${g.xs.map(x=>rowHtml(x)).join('')}</div>`; }).join('') : '<div class="card empty">Nessuna spesa trovata.</div>';
 
   // pannello laterale: mese corrente per categoria
   const mm = spese().filter(x => { const [y,m] = ym(x.data); return y===cy && m===cm && x.cat!=='affitto'; });
@@ -709,7 +745,7 @@ function render(){
   document.querySelectorAll('.tabs [data-tab]').forEach(a=>a.dataset.tab===tab ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   $('#pill').hidden = view==='bollette'; $('#addTop').style.display = view==='bollette' ? 'none' : '';
   document.body.classList.toggle('nofade', view==='bollette');
-  if(view==='spese') renderSpese(); else if(view==='analisi') renderAnalisi(); else if(view==='saldi') renderSaldi(); else { mountBollette(); requestAnimationFrame(fitBollette); }
+  if(view==='spese') renderSpese(); else if(view==='analisi') renderAnalisi(); else if(view==='saldi') renderSaldi(); else { renderBolCheck(); mountBollette(); requestAnimationFrame(fitBollette); }
 }
 function route(){ const h = location.hash.slice(1); if(view==='bollette' && h!=='bollette') loadBills(); view = ['spese','analisi','saldi','bollette'].includes(h) ? h : 'spese'; render(); }
 window.addEventListener('hashchange', route);
@@ -800,7 +836,7 @@ $('#addForm').addEventListener('submit', async e => {
   $('#fSave').disabled = true; $('#fMsg').textContent = 'Salvo…';
   const bill = !x.id && x.bolletta ? bills.find(b=>b.id===x.bolletta) : null;
   try{
-    if(bill){ await pagaNelFoglio(bill.id, x.data); bill.pagata = true; bill.pagataIl = x.data; }
+    if(bill && !bill.pagata){ await pagaNelFoglio(bill.id, x.data); bill.pagata = true; bill.pagataIl = x.data; }
     await saveItem(x); $('#addOv').classList.remove('on'); $('#addForm').reset();
     if(bill) ricaricaBollette();
   }
@@ -870,7 +906,7 @@ function setSearch(on){ $('#q').hidden = !on; $('#fChips').hidden = on; $('#qBtn
 $('#qBtn').onclick = () => setSearch($('#q').hidden);
 $('#q').addEventListener('keydown', e => { if(e.key==='Escape') setSearch(false); });
 $('#q').addEventListener('blur', () => { if(!$('#q').value.trim()) setTimeout(()=>{ if(document.activeElement!==$('#qBtn')) setSearch(false); }, 150); });
-$('#rentChip').onclick = () => { withRent = !withRent; renderAnalisi(); };
+$('#rentChip').onclick = () => setRent(!withRent);
 $('#billChip').onclick = () => { withBills = !withBills; renderAnalisi(); };
 $('#allYear').onclick = () => { selMonth = null; renderAnalisi(); };
 $('#addTop').onclick = () => openAdd(); $('#addNav').onclick = () => openAdd();
@@ -895,7 +931,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '3.93';
+const APP_VERSION = '4.0';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -967,6 +1003,49 @@ async function runRecurring(){
   if(!nuove.length) return;
   try{ await post({ azione:'spese', voci:nuove.map(toRow) }); items.push(...nuove); saveCache(); render(); }catch(e){}
 }
+
+/* ---------- blocco 1 ---------- */
+/* affitto nei totali: un solo interruttore per lista e grafici, ricordato */
+function setRent(v){ withRent = v; try{ localStorage.setItem('conAffitto', v ? '1' : '0'); }catch(e){} render(); }
+/* pareggia: un tocco accanto al saldo registra il pagamento che azzera i conti */
+function pzDati(){ const b = balances(), d = IDS.find(p => b[p] < -0.004); if(!d) return null; return {d, c: other(d), amt: r2(-b[d])}; }
+function updPz(){ const z = pzDati(); $('#pzBtn').hidden = !loaded || !z; }
+$('#pzBtn').onclick = () => { const z = pzDati(); if(!z) return; $('#pzTxt').textContent = `${PEOPLE[z.d]} dà ${eur(z.amt)} a ${PEOPLE[z.c]}: così siete in pari.`; $('#pzDate').value = iso(new Date()); $('#pzMsg').textContent = ''; $('#pzOv').classList.add('on'); };
+$('#pzForm').addEventListener('submit', async e => { e.preventDefault(); const z = pzDati(); if(!z){ $('#pzOv').classList.remove('on'); return; }
+  $('#pzMsg').textContent = 'Salvo…';
+  try{ await saveItem({tipo:'pagamento', cat:'pagamento', descr:`${PEOPLE[z.d]} ha pagato ${PEOPLE[z.c]}`, pagatoDa:z.d, a:z.c, importo:z.amt, data:$('#pzDate').value || iso(new Date())}); $('#pzOv').classList.remove('on'); }
+  catch(err){ $('#pzMsg').textContent = (err && err.message && err.message!=='offline') ? err.message : 'Non salvato, riprova.'; } });
+/* chi sei: chiesto una volta sola su ogni telefono */
+function chiediChiSei(){ let s = null; try{ s = localStorage.getItem('io'); }catch(e){} if(!PEOPLE[s]) $('#whoOv').classList.add('on'); }
+/* bollette da controllare: pagate ma senza la spesa, o con un importo diverso dalla spesa collegata */
+const bolIgn = () => { try{ return JSON.parse(localStorage.getItem('bolIgnora')||'[]'); }catch(e){ return []; } };
+function bolDaControllare(){
+  const ign = bolIgn(), out = [], day = s => new Date((s||'')+'T12:00').getTime();
+  for(const b of bills){
+    if(!b.pagata || !(+b.importo > 0) || ign.includes(b.id) || (b.al||b.dal||'') < '2025-11') continue;
+    const x = items.find(i => i.bolletta === b.id);
+    if(x){ if(Math.abs(x.importo - (+b.importo)) > 0.05) out.push({b, x}); continue; }
+    const c = BT[b.tipo]?.cat, ref = day(b.pagataIl || b.al);
+    const simile = items.find(i => i.tipo!=='pagamento' && !i.bolletta && Math.abs(i.importo - (+b.importo)) < 0.06 && (i.cat===c || billTipo(i)===b.tipo) && Math.abs(day(i.data) - ref) < 80*864e5);
+    if(!simile) out.push({b});
+  }
+  return out;
+}
+function renderBolCheck(){
+  const el = $('#bolCheck'); if(!el) return; const list = loaded ? bolDaControllare() : [];
+  if(!list.length){ el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="bchk"><h2>Bollette da controllare <span>${list.length}</span></h2><div class="sub">Pagate, ma nelle spese manca la spesa o l'importo è diverso.</div>${list.slice(0,4).map(({b,x}) =>
+    `<div class="bl">${tile(BT[b.tipo]?.cat || 'ute_altro')}<div class="t"><div>${esc(billName(b))}</div><div>${x ? `Bolletta ${eur(+b.importo)}, spesa ${eur(x.importo)}` : `Pagata${b.pagataIl?' il '+esc(fdate(b.pagataIl)):''} · ${eur(+b.importo)}, senza spesa`}</div></div>${x ? `<button class="btn" type="button" data-bcopen="${esc(x.id)}">Apri la spesa</button>` : `<button class="btn" type="button" data-bcadd="${esc(b.id)}">Aggiungi la spesa</button>`}<button class="btn ghost" type="button" data-bcign="${esc(b.id)}">Ignora</button></div>`).join('')}${list.length>4?`<div class="sub" style="padding:4px 0 8px">e altre ${list.length-4}</div>`:''}</div>`;
+  requestAnimationFrame(fitBollette);
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  if(t.closest('[data-rent]')){ setRent(!withRent); return; }
+  const w = t.closest('[data-iam]'); if(w){ ME = w.dataset.iam; try{ localStorage.setItem('io', ME); }catch(err){} $('#whoOv').classList.remove('on'); render(); return; }
+  const ad = t.closest('[data-bcadd]'); if(ad){ const b = bills.find(y=>y.id===ad.dataset.bcadd); if(b) openAdd(null, { descr: billName(b), importo: +b.importo, cat: BT[b.tipo]?.cat || 'ute_altro', bolletta: b.id, data: b.pagataIl || prossimo15(b) }); return; }
+  const op = t.closest('[data-bcopen]'); if(op){ openItem(op.dataset.bcopen); return; }
+  const ig = t.closest('[data-bcign]'); if(ig){ const l = bolIgn(); l.push(ig.dataset.bcign); try{ localStorage.setItem('bolIgnora', JSON.stringify(l)); }catch(err){} renderBolCheck(); return; }
+});
 
 /* ---------- bollette da pagare: in cima alle spese finché non sono pagate ---------- */
 let bills = [];
@@ -1053,7 +1132,7 @@ window.indietro = function(){
 function start(){
   try{ bills = JSON.parse(store.get('cacheBollette')||'[]') || []; }catch(e){}
   try{ const c = JSON.parse(store.get('cacheSpese')||'null'); if(Array.isArray(c?.items)){ items = c.items.filter(valid); loaded = items.length > 0; if(c.aggiornato) $('#upd').textContent = 'Aggiornato alle ' + new Date(c.aggiornato).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); } }catch(e){}
-  route(); load();
+  route(); load(); chiediChiSei();
 }
 
 /* ---------- PIN: chiesto a ogni apertura e dopo 1 minuto in background ---------- */
