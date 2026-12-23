@@ -230,6 +230,8 @@ body.nofade{padding-bottom:0}
 .rt{font:inherit;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer}
 .rt[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#16181D}
 .item .t .nt{font-style:italic;font-size:12px}
+.cathint{font-size:12px;margin-top:4px;color:var(--lime-d,#5c8f1f)}
+.coda{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:#FFE7B8;color:#8a5a00;vertical-align:2px;margin-right:5px}
 .bchk{background:var(--card);border-radius:22px;padding:14px 16px 8px;margin-bottom:12px;border:2px solid var(--owe)}
 .bchk h2{display:flex;align-items:center;gap:8px;margin:0 0 2px}.bchk h2 span{background:var(--owe);color:#fff;font-size:12px;font-weight:800;border-radius:10px;padding:1px 8px}
 .bchk .bl{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -377,7 +379,7 @@ body.nofade{padding-bottom:0}
 <form class="f" id="addForm" novalidate>
 <label>Descrizione<input id="fDesc" autocomplete="off" placeholder="Es. Spesa Conad, Pizza, Cinema"></label>
 <label class="amt">Importo (€)<input id="fAmt" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
-<div><div class="sub" style="font-weight:600;margin-bottom:4px">Categoria</div><button type="button" class="catbtn" id="fCatBtn"></button></div>
+<div><div class="sub" style="font-weight:600;margin-bottom:4px">Categoria</div><button type="button" class="catbtn" id="fCatBtn"></button><div class="cathint" id="fCatHint" hidden></div></div>
 <div><div class="sub" style="font-weight:600;margin-bottom:6px">Chi ha pagato e come si divide</div><div class="seg quick" id="fQuick"></div></div>
 <button type="button" class="summary" id="fSum" aria-expanded="false"></button>
 <div id="fMore" hidden class="f">
@@ -604,8 +606,8 @@ function rowHtml(x, plain){
     sub = `${esc(PEOPLE[p])} ha pagato ${eur(x.importo)}`;
     right = q>0.005 ? deve(O, q) : `<small class="nil">solo di ${esc(PEOPLE[p])}</small><b class="nil">${eur(x.importo)}</b>`;
   }
-  const title = x.tipo==='pagamento' ? 'Pagamento' : esc(x.descr) + (x.ripeti ? ' <span class="sub" title="Si ripete">↻</span>' : '');
-  return `<button type="button" class="item" data-open="${esc(x.id)}"><span class="d"><small>${MSS[m]}</small><b>${String(d).padStart(2,'0')}</b></span>${tile(x.cat)}<span class="t"><div>${title}</div><div>${sub}</div>${x.note && !plain ? `<div class="nt">${esc(x.note)}</div>` : ''}</span><span class="r">${right}</span></button>`;
+  const title = (x.tipo==='pagamento' ? 'Pagamento' : esc(x.descr) + (x.ripeti ? ' <span class="sub" title="Si ripete">↻</span>' : ''));
+  return `<button type="button" class="item" data-open="${esc(x.id)}"><span class="d"><small>${MSS[m]}</small><b>${String(d).padStart(2,'0')}</b></span>${tile(x.cat)}<span class="t"><div>${title}</div><div>${inCoda(x.id) ? '<span class="coda">da inviare</span>' : ''}${sub}</div>${x.note && !plain ? `<div class="nt">${esc(x.note)}</div>` : ''}</span><span class="r">${right}</span></button>`;
 }
 
 /* ---------- HOME ---------- */
@@ -763,6 +765,7 @@ window.addEventListener('resize', fitBollette);
 /* ---------- aggiungi / modifica ---------- */
 let form = null;
 function openAdd(x, pre){
+  $('#fCatHint').hidden = true;
   const base = x ? JSON.parse(JSON.stringify(x)) : {tipo:'spesa', cat:'generali', pagatoDa:ME, data:iso(new Date()), descr:'', importo:null, note:'', ripeti:0, ...(pre||{})};
   let split = 'eq';
   if(x){ const q = x.quote||{}, a = q[IDS[0]]||0, b2 = q[IDS[1]]||0;
@@ -818,10 +821,26 @@ function updSummary(){
     else { const O = other(p); if(r.quote[O]>0) extra = ` · ${NICK[O]} deve ${eur(r.quote[O])} a ${NICK[p]}`; } }
   $('#fSum').innerHTML = esc(r.err && r.amt ? r.err : `Pagato da ${who}, ${how}.${extra}`) + `<small>${$('#fMore').hidden ? 'Tocca per altre opzioni' : 'Tocca per chiudere le opzioni'}</small>`;
 }
+/* categoria imparata: guarda come sono state messe le spese con la stessa descrizione o con le stesse parole */
+const normD = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+function guessCat(testo){
+  const d = normD(testo); if(d.length < 3) return null;
+  const past = items.filter(x=>x.tipo!=='pagamento' && x.descr && x.cat);
+  const best = arr => { const n = {}; arr.forEach(x=>n[x.cat]=(n[x.cat]||0)+1); const k = Object.keys(n).sort((a,b)=>n[b]-n[a])[0]; return k ? {cat:k, n:n[k]} : null; };
+  let r = best(past.filter(x=>normD(x.descr)===d)); if(r) return r;
+  r = best(past.filter(x=>normD(x.descr).startsWith(d))); if(r) return r;
+  const parole = d.split(' ').filter(w=>w.length>=3); if(!parole.length) return null;
+  const sc = {};
+  past.forEach(x=>{ const ws = normD(x.descr).split(' '); const hit = parole.filter((w,i)=>ws.some(v=> i===parole.length-1 ? v.startsWith(w) : v===w)).length; if(hit) sc[x.cat]=(sc[x.cat]||0)+hit; });
+  const k = Object.keys(sc).sort((a,b)=>sc[b]-sc[a]); if(!k.length || (k[1] && sc[k[1]]===sc[k[0]])) return null;
+  return sc[k[0]] >= 2 ? {cat:k[0], n:sc[k[0]]} : null;
+}
 function suggestCat(){
-  if(form.catTouched) return; const d = $('#fDesc').value.trim().toLowerCase(); if(d.length<3) return;
-  const hit = sorted().find(x=>x.tipo!=='pagamento' && x.descr && x.descr.toLowerCase().startsWith(d)) || sorted().find(x=>x.tipo!=='pagamento' && x.descr && x.descr.toLowerCase().includes(d));
-  if(hit && hit.cat!==form.base.cat){ form.base.cat = hit.cat; drawForm(); }
+  const h = $('#fCatHint'); if(form.catTouched){ h.hidden = true; return; }
+  const g = guessCat($('#fDesc').value);
+  if(!g){ h.hidden = true; return; }
+  if(g.cat!==form.base.cat){ form.base.cat = g.cat; drawForm(); }
+  h.textContent = 'Proposta in base alle spese passate. Tocca per cambiarla.'; h.hidden = false;
 }
 $('#fDesc').addEventListener('input', suggestCat);
 ['fAmt','fP1','fP2','fPay1','fPay2'].forEach(id=>$('#'+id).addEventListener('input', ()=>form && updSummary()));
@@ -888,7 +907,7 @@ document.addEventListener('click', e => {
   if(t.closest('#fSum')){ $('#fMore').hidden = !$('#fMore').hidden; drawForm(); return; }
   const py = t.closest('[data-payer]'); if(py){ form.base.pagatoDa = py.dataset.payer; drawForm(); return; }
   const sp = t.closest('[data-split]'); if(sp){ form.split = sp.dataset.split; drawForm(); return; }
-  const pk = t.closest('[data-pick]'); if(pk){ form.base.cat = pk.dataset.pick; form.catTouched = true; $('#catOv').classList.remove('on'); drawForm(); return; }
+  const pk = t.closest('[data-pick]'); if(pk){ form.base.cat = pk.dataset.pick; form.catTouched = true; $('#fCatHint').hidden = true; $('#catOv').classList.remove('on'); drawForm(); return; }
   const me = t.closest('[data-me]'); if(me){ ME = me.dataset.me; try{ localStorage.setItem('io', ME); }catch(err){} delete $('#payFrom').dataset.touched; render(); return; }
   if(t.closest('[data-close]')){ t.closest('.overlay').classList.remove('on'); return; }
   if(t.classList.contains('overlay')) t.classList.remove('on');
@@ -931,7 +950,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '4.0';
+const APP_VERSION = '4.1';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -978,18 +997,40 @@ async function post(body){
   const c = cfg(); if(!c.url || !c.key) throw new Error('Collega prima il foglio dall\'ingranaggio.');
   const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 30000);
   let j; try{ const r = await fetch(c.url, { method:'POST', body: JSON.stringify({ k:c.key, ...body }), redirect:'follow', signal: ctl.signal }); j = await r.json(); }
-  catch(e){ throw new Error('Non riesco a raggiungere il foglio.'); } finally{ clearTimeout(t); }
+  catch(e){ const er = new Error('Non riesco a raggiungere il foglio.'); er.rete = true; throw er; } finally{ clearTimeout(t); }
   if(j?.errore) throw new Error(j.errore); return j;
+}
+/* spese senza rete: restano nel telefono con l'etichetta "da inviare" e partono appena il foglio risponde */
+let coda = (()=>{ try{ return JSON.parse(localStorage.getItem('codaSpese')||'[]') || []; }catch(e){ return []; } })();
+const inCoda = id => coda.some(o=>o.id===id);
+function saveCoda(){ try{ localStorage.setItem('codaSpese', JSON.stringify(coda)); }catch(e){} }
+function inCodaAdd(o){ coda = coda.filter(y=>y.id!==o.id); coda.push(o); saveCoda(); }
+function applicaCoda(){ for(const o of coda){ if(o.op==='elimina') items = items.filter(x=>x.id!==o.id); else { const i = items.findIndex(y=>y.id===o.id); if(i>=0) items[i] = o.x; else items.push(o.x); } } }
+let inviando = false;
+async function inviaCoda(){
+  if(inviando || !coda.length) return; inviando = true;
+  try{ for(const o of [...coda]){
+    try{ if(o.op==='elimina') await post({ azione:'eliminaSpesa', id:o.id }); else await post({ azione:'spese', voci:[toRow(o.x)] }); }
+    catch(e){ if(e.rete) break; if(o.op!=='elimina' || !/non trovata/i.test(e.message||'')) { coda = coda.filter(y=>y!==o); saveCoda(); status('Una spesa da inviare è stata rifiutata dal foglio: ' + (e.message||'')); continue; } }
+    coda = coda.filter(y=>y!==o); saveCoda();
+  } }
+  finally{ inviando = false; }
 }
 function newId(){ return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function clean(x){ const o = JSON.parse(JSON.stringify(x)); if(!o.creato) o.creato = new Date().toISOString(); return o; }
 function saveCache(){ store.set('cacheSpese', JSON.stringify({ items, aggiornato: new Date().toISOString() })); }
 async function saveItem(x){
   const v = clean(x); if(!v.id) v.id = newId();
-  await post({ azione:'spese', voci:[toRow(v)] });
+  try{ await post({ azione:'spese', voci:[toRow(v)] }); coda = coda.filter(o=>o.id!==v.id); saveCoda(); inviaCoda(); }
+  catch(e){ if(!e.rete) throw e; inCodaAdd({op:'salva', id:v.id, x:v, nuova: (coda.find(o=>o.id===v.id) || {nuova: !items.some(y=>y.id===v.id)}).nuova}); status('Niente rete: la spesa resta nel telefono e parte da sola appena il foglio risponde.'); }
   const i = items.findIndex(y=>y.id===v.id); if(i>=0) items[i] = v; else items.push(v); saveCache(); render();
 }
-async function removeItem(id){ await post({ azione:'eliminaSpesa', id }); items = items.filter(x=>x.id!==id); saveCache(); render(); }
+async function removeItem(id){
+  const solo = coda.find(o=>o.id===id && o.op==='salva' && o.nuova);
+  if(solo){ coda = coda.filter(o=>o!==solo); saveCoda(); }
+  else try{ await post({ azione:'eliminaSpesa', id }); coda = coda.filter(o=>o.id!==id); saveCoda(); }
+  catch(e){ if(!e.rete) throw e; inCodaAdd({op:'elimina', id}); status('Niente rete: la spesa sparirà dal foglio appena risponde.'); }
+  items = items.filter(x=>x.id!==id); saveCache(); render(); }
 
 /* spese ricorrenti: l'ultima di ogni serie genera le successive fino a oggi, con id fissi così non si duplicano */
 async function runRecurring(){
@@ -1091,9 +1132,10 @@ async function load(){
   if(loading) return; loading = true; $('#refresh').classList.add('spin');
   const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 30000);
   try{
+    await inviaCoda();
     const r = await fetch(qs(c.url, {k:c.key, azione:'spese'}), { redirect:'follow', signal: ctl.signal }); const j = await r.json();
     if(j?.errore) throw new Error(j.errore);
-    items = (j.spese||[]).map(fromRow).filter(valid); loaded = true; status(''); saveCache();
+    items = (j.spese||[]).map(fromRow).filter(valid); applicaCoda(); loaded = true; status(coda.length ? `${coda.length} ${coda.length===1?'spesa':'spese'} ancora da inviare.` : ''); saveCache();
     $('#upd').textContent = 'Aggiornato alle ' + new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
     render(); checkUpdate(j.app); runRecurring(); loadBills();
   }catch(e){ loaded = true; status(e.name==='AbortError' ? 'Il foglio non risponde, riprova tra poco.' : (e.message || 'Non riesco a leggere il foglio.')); render(); }
@@ -1132,7 +1174,8 @@ window.indietro = function(){
 function start(){
   try{ bills = JSON.parse(store.get('cacheBollette')||'[]') || []; }catch(e){}
   try{ const c = JSON.parse(store.get('cacheSpese')||'null'); if(Array.isArray(c?.items)){ items = c.items.filter(valid); loaded = items.length > 0; if(c.aggiornato) $('#upd').textContent = 'Aggiornato alle ' + new Date(c.aggiornato).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); } }catch(e){}
-  route(); load(); chiediChiSei();
+  applicaCoda(); route(); load(); chiediChiSei();
+  window.addEventListener('online', () => load());
 }
 
 /* ---------- PIN: chiesto a ogni apertura e dopo 1 minuto in background ---------- */

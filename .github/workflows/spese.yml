@@ -41,6 +41,6 @@ jobs:
       - name: Pubblica la versione
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release create "spese-v4.0-${{ github.run_number }}" SpeseDiCasa.apk --repo "${{ github.repository }}" \
-            --target spese-di-casa --title "Spese di casa 4.0 (${{ github.run_number }})" \
+          gh release create "spese-v4.1-${{ github.run_number }}" SpeseDiCasa.apk --repo "${{ github.repository }}" \
+            --target spese-di-casa --title "Spese di casa 4.1 (${{ github.run_number }})" \
             --notes "APK dell'app SPESE DI CASA (spese + bollette). Non sostituisce l'app Bollette 2.2." --prerelease --latest=false
