@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:background="@drawable/widget_bg" android:padding="12dp">
+    <LinearLayout android:id="@+id/wCorpo" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Spese di casa" android:textColor="#00B386" android:textSize="12sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wSaldo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#15171C" android:textSize="16sp" android:textStyle="bold" android:maxLines="2" />
+        <TextView android:id="@+id/wMese" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#6B7280" android:textSize="12sp" android:maxLines="1" />
+    </LinearLayout>
+    <TextView android:id="@+id/wPiu" android:layout_width="48dp" android:layout_height="48dp"
+        android:layout_marginStart="10dp" android:background="@drawable/widget_piu" android:gravity="center"
+        android:text="+" android:textColor="#FFFFFF" android:textSize="28sp" android:contentDescription="Aggiungi spesa" />
+</LinearLayout>

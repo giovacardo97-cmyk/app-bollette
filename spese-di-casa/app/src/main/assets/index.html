@@ -230,6 +230,8 @@ body.nofade{padding-bottom:0}
 .rt{font:inherit;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer}
 .rt[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#16181D}
 .item .t .nt{font-style:italic;font-size:12px}
+.foto{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.foto label.btn{cursor:pointer}
 .cathint{font-size:12px;margin-top:4px;color:var(--lime-d,#5c8f1f)}
 .coda{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:#FFE7B8;color:#8a5a00;vertical-align:2px;margin-right:5px}
 .bchk{background:var(--card);border-radius:22px;padding:14px 16px 8px;margin-bottom:12px;border:2px solid var(--owe)}
@@ -313,6 +315,11 @@ body.nofade{padding-bottom:0}
 <h2>Chi ha pagato</h2>
 <div class="sub" id="whoS"></div>
 <div id="whoBox"></div>
+</div>
+<div class="card">
+<h2>Riepilogo in PDF</h2>
+<div class="sub" style="margin:4px 0 12px">Totali, mesi, categorie, bollette e tutte le spese dell'anno, pronti da salvare o stampare.</div>
+<button class="btn" type="button" id="pdfBtn">Crea il PDF dell'anno</button>
 </div>
 </div>
 </div>
@@ -399,6 +406,7 @@ body.nofade{padding-bottom:0}
 <label>Si ripete<select id="fRip"><option value="0">Mai</option><option value="sett">Ogni settimana</option><option value="1">Ogni mese</option><option value="2">Ogni 2 mesi</option><option value="3">Ogni 3 mesi</option><option value="12">Ogni anno</option></select></label>
 </div>
 <label>Note<input id="fNote" autocomplete="off"></label>
+<div class="foto"><label class="btn ghost"><input type="file" accept="image/*" id="fFoto" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="fFotoT">Foto dello scontrino</span></label><a class="sub" id="fFotoVedi" target="_blank" rel="noopener" hidden>Apri lo scontrino</a></div>
 <div class="row" style="justify-content:flex-start"><button class="btn lime" type="submit" id="fSave">Salva spesa</button><span class="sub" id="fMsg"></span></div>
 </form>
 </div>
@@ -606,7 +614,7 @@ function rowHtml(x, plain){
     sub = `${esc(PEOPLE[p])} ha pagato ${eur(x.importo)}`;
     right = q>0.005 ? deve(O, q) : `<small class="nil">solo di ${esc(PEOPLE[p])}</small><b class="nil">${eur(x.importo)}</b>`;
   }
-  const title = (x.tipo==='pagamento' ? 'Pagamento' : esc(x.descr) + (x.ripeti ? ' <span class="sub" title="Si ripete">↻</span>' : ''));
+  const title = (x.tipo==='pagamento' ? 'Pagamento' : esc(x.descr) + (x.ripeti ? ' <span class="sub" title="Si ripete">↻</span>' : '') + (x.scontrino ? ' <span class="sub" title="C\'è lo scontrino">🧾</span>' : ''));
   return `<button type="button" class="item" data-open="${esc(x.id)}"><span class="d"><small>${MSS[m]}</small><b>${String(d).padStart(2,'0')}</b></span>${tile(x.cat)}<span class="t"><div>${title}</div><div>${inCoda(x.id) ? '<span class="coda">da inviare</span>' : ''}${sub}</div>${x.note && !plain ? `<div class="nt">${esc(x.note)}</div>` : ''}</span><span class="r">${right}</span></button>`;
 }
 
@@ -682,6 +690,7 @@ function drawTrend(el, y, who, k){
 }
 function renderAnalisi(){
   const ys = years(); if(!ys.includes(year)) year = ys[0];
+  $('#pdfBtn').textContent = 'Crea il PDF del ' + year;
   $('#rentChip').setAttribute('aria-pressed', withRent); $('#billChip').setAttribute('aria-pressed', withBills);
   const who = perspWho();
   const {tot} = drawMonths($('#figMonths'), year, who);
@@ -741,6 +750,7 @@ function renderSaldi(){
 /* ---------- routing ---------- */
 let embedDone = false;
 function render(){
+  setTimeout(()=>{ programmaAvvisi(); aggiornaWidget(); }, 0);
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+view));
   document.querySelectorAll('nav.pill [data-v]').forEach(a=>a.dataset.v===view ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   const tab = view==='bollette' ? 'bollette' : 'spese';
@@ -765,7 +775,8 @@ window.addEventListener('resize', fitBollette);
 /* ---------- aggiungi / modifica ---------- */
 let form = null;
 function openAdd(x, pre){
-  $('#fCatHint').hidden = true;
+  $('#fCatHint').hidden = true; fotoDati = null; $('#fFoto').value = ''; $('#fFotoT').textContent = x?.scontrino ? 'Cambia la foto dello scontrino' : 'Foto dello scontrino';
+  const fv = $('#fFotoVedi'); fv.hidden = !x?.scontrino; if(x?.scontrino) fv.href = x.scontrino;
   const base = x ? JSON.parse(JSON.stringify(x)) : {tipo:'spesa', cat:'generali', pagatoDa:ME, data:iso(new Date()), descr:'', importo:null, note:'', ripeti:0, ...(pre||{})};
   let split = 'eq';
   if(x){ const q = x.quote||{}, a = q[IDS[0]]||0, b2 = q[IDS[1]]||0;
@@ -852,11 +863,13 @@ $('#addForm').addEventListener('submit', async e => {
   const r = computeQuote(); if(r.err){ $('#fMsg').textContent = r.err; return; }
   const x = {...form.base, tipo:'spesa', descr, importo:r2(r.amt), quote:r.quote, data:$('#fDate').value || iso(new Date()), note:$('#fNote').value.trim(), ripeti:$('#fRip').value==='sett'?'sett':(+$('#fRip').value||0)};
   if(r.pagati) x.pagati = r.pagati; else delete x.pagati;
+  if(!x.id) x.id = newId(); const foto = fotoDati;
   $('#fSave').disabled = true; $('#fMsg').textContent = 'Salvo…';
   const bill = !x.id && x.bolletta ? bills.find(b=>b.id===x.bolletta) : null;
   try{
     if(bill && !bill.pagata){ await pagaNelFoglio(bill.id, x.data); bill.pagata = true; bill.pagataIl = x.data; }
-    await saveItem(x); $('#addOv').classList.remove('on'); $('#addForm').reset();
+    await saveItem(x); if(foto) await mandaFoto(x.id, foto);
+    $('#addOv').classList.remove('on'); $('#addForm').reset();
     if(bill) ricaricaBollette();
   }
   catch(err){ $('#fSave').disabled = false; $('#fMsg').textContent = (err && err.message) ? err.message : 'Non salvata, riprova.'; }
@@ -886,6 +899,7 @@ function openItem(id){
   const [y,m] = ym(x.data);
   $('#vwBody').innerHTML = `<div class="card" style="background:${g.p};color:${g.t};margin-bottom:12px;display:flex;gap:14px;align-items:center">${tile(x.cat)}<div><div class="sub" style="color:inherit">${+x.data.slice(8,10)} ${MS[m].toLowerCase()} ${y}</div><div class="big" style="color:var(--ink)">${eur(x.importo)}</div></div></div>
     ${x.tipo==='pagamento' ? '' : `<div class="card dl" style="margin-bottom:12px"><div style="grid-column:1/-1"><span>${x.pagati?'2 persone hanno pagato':'Ha pagato'}</span>${x.pagati?eur(x.importo):esc(PEOPLE[x.pagatoDa])+' · '+eur(x.importo)}</div>${IDS.map(p=>`<div style="grid-column:1/-1"><span>${esc(PEOPLE[p])}</span>Ha pagato ${eur(paidBy(x,p))} e deve ${eur(x.quote?.[p]||0)}</div>`).join('')}${x.ripeti?`<div style="grid-column:1/-1"><span>Si ripete</span>${ripLbl(x.ripeti)} · prossima il ${fdate(addMonths(x.data,x.ripeti))}</div>`:''}${x.note?`<div style="grid-column:1/-1"><span>Note</span>${esc(x.note)}</div>`:''}${x.fonte==='splitwise'?'<div style="grid-column:1/-1"><span>Origine</span>Importata da Splitwise</div>':''}</div>`}
+    ${x.scontrino ? `<a class="btn" href="${esc(x.scontrino)}" target="_blank" rel="noopener" style="width:100%;margin-bottom:12px;justify-content:center">🧾 Apri lo scontrino</a>` : ''}
     ${billTipo(x) ? '<button class="btn danger" type="button" id="vBill" style="width:100%;margin-bottom:12px">Apri la bolletta</button>' : ''}
     <div class="row" style="justify-content:flex-start">${x.tipo==='pagamento'?'':'<button class="btn" type="button" id="vEdit">Modifica</button>'}<button class="btn ghost" type="button" id="vDel">Elimina</button></div><div id="vConfirm" style="margin-top:12px"></div>`;
   $('#vwOv').classList.add('on');
@@ -950,7 +964,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '4.1';
+const APP_VERSION = '4.2';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -972,7 +986,7 @@ function toRow(x){
     'Tipo':pay?'Pagamento':'Spesa', 'Pagato da':FULL[x.pagatoDa]||'Entrambi', 'A chi':pay?(FULL[x.a]||''):'',
     'Quota Giovanni (€)':pay?'':(x.quote?.giovanni||0), 'Quota Simona (€)':pay?'':(x.quote?.simona||0),
     'Pagato Giovanni (€)':pay?'':paid('giovanni'), 'Pagato Simona (€)':pay?'':paid('simona'),
-    'Si ripete':RIPN[x.ripeti]||'', 'Serie':x.serie||'', 'Note':x.note||'', 'Fonte':x.fonte==='splitwise'?'Splitwise':(x.fonte||'App'), 'Creato':x.creato||new Date().toISOString(), 'Bolletta':x.bolletta||'' };
+    'Si ripete':RIPN[x.ripeti]||'', 'Serie':x.serie||'', 'Note':x.note||'', 'Fonte':x.fonte==='splitwise'?'Splitwise':(x.fonte||'App'), 'Creato':x.creato||new Date().toISOString(), 'Bolletta':x.bolletta||'', ...(x.scontrino ? {'Scontrino':x.scontrino} : {}) };
 }
 function fromRow(o){
   const tipo = String(o['Tipo']||'').toLowerCase()==='pagamento' ? 'pagamento' : 'spesa';
@@ -989,6 +1003,7 @@ function fromRow(o){
   if(String(o['Fonte']||'').toLowerCase()==='splitwise') x.fonte = 'splitwise';
   if(o['Creato']) x.creato = String(o['Creato']);
   if(o['Bolletta']) x.bolletta = String(o['Bolletta']);
+  if(/^https:\/\//.test(String(o['Scontrino']||''))) x.scontrino = String(o['Scontrino']);
   return x;
 }
 const valid = x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.data) && Number.isFinite(x.importo) && (PEOPLE[x.pagatoDa] || x.pagati);
@@ -1005,12 +1020,14 @@ let coda = (()=>{ try{ return JSON.parse(localStorage.getItem('codaSpese')||'[]'
 const inCoda = id => coda.some(o=>o.id===id);
 function saveCoda(){ try{ localStorage.setItem('codaSpese', JSON.stringify(coda)); }catch(e){} }
 function inCodaAdd(o){ coda = coda.filter(y=>y.id!==o.id); coda.push(o); saveCoda(); }
-function applicaCoda(){ for(const o of coda){ if(o.op==='elimina') items = items.filter(x=>x.id!==o.id); else { const i = items.findIndex(y=>y.id===o.id); if(i>=0) items[i] = o.x; else items.push(o.x); } } }
+function applicaCoda(){ for(const o of coda){ if(o.op==='foto') continue; if(o.op==='elimina') items = items.filter(x=>x.id!==o.id); else { const i = items.findIndex(y=>y.id===o.id); if(i>=0) items[i] = o.x; else items.push(o.x); } } }
 let inviando = false;
 async function inviaCoda(){
   if(inviando || !coda.length) return; inviando = true;
   try{ for(const o of [...coda]){
-    try{ if(o.op==='elimina') await post({ azione:'eliminaSpesa', id:o.id }); else await post({ azione:'spese', voci:[toRow(o.x)] }); }
+    try{ if(o.op==='elimina') await post({ azione:'eliminaSpesa', id:o.id });
+      else if(o.op==='foto'){ const j = await post({ azione:'scontrino', id:o.spesa, dati:o.dati, tipo:'image/jpeg' }); const it = items.find(y=>y.id===o.spesa); if(it && j.link){ it.scontrino = j.link; saveCache(); } }
+      else await post({ azione:'spese', voci:[toRow(o.x)] }); }
     catch(e){ if(e.rete) break; if(o.op!=='elimina' || !/non trovata/i.test(e.message||'')) { coda = coda.filter(y=>y!==o); saveCoda(); status('Una spesa da inviare è stata rifiutata dal foglio: ' + (e.message||'')); continue; } }
     coda = coda.filter(y=>y!==o); saveCoda();
   } }
@@ -1124,6 +1141,89 @@ document.addEventListener('click', e => {
   const sb = e.target.closest('[data-showbill]'); if(sb) mostraBolletta(sb.dataset.showbill);
 });
 
+/* ---------- blocco 3 ---------- */
+/* foto dello scontrino: rimpicciolita nel telefono, poi salvata su Drive nella cartella Scontrini */
+let fotoDati = null;
+function rimpicciolisci(file){ return new Promise((ok, ko) => { const u = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { const k = Math.min(1, 1600/Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .8).split(',')[1]); };
+  im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('Non riesco a leggere la foto.')); }; im.src = u; }); }
+$('#fFoto').addEventListener('change', async e => { const f = e.target.files?.[0]; if(!f) return; $('#fFotoT').textContent = 'Preparo la foto…';
+  try{ fotoDati = await rimpicciolisci(f); $('#fFotoT').textContent = 'Foto pronta, parte al salvataggio ✓'; }catch(err){ fotoDati = null; $('#fFotoT').textContent = err.message; } });
+async function mandaFoto(id, dati){
+  if(inCoda(id)){ coda.push({op:'foto', id:'foto:'+id, spesa:id, dati}); saveCoda(); return; }
+  $('#fMsg').textContent = 'Carico la foto…';
+  try{ const j = await post({ azione:'scontrino', id, dati, tipo:'image/jpeg' }); const it = items.find(y=>y.id===id); if(it && j.link){ it.scontrino = j.link; saveCache(); render(); } }
+  catch(e){ if(e.rete){ coda.push({op:'foto', id:'foto:'+id, spesa:id, dati}); saveCoda(); return; }
+    status('La spesa è salvata ma la foto no: ' + (e.message||'') + (/azione/i.test(e.message||'') ? ' (va aggiornato lo script del foglio)' : '')); }
+}
+
+/* avvisi sul telefono: 3 giorni prima della scadenza di una bolletta e il 15 di ogni mese, alle 9 */
+const alle9 = (y, m, d) => new Date(y, m, d, 9, 0, 0).getTime();
+function testoSaldo(){ const b = balances(), g = b.giovanni; return Math.abs(g)<0.005 ? 'Giovi e Simo sono in pari.' : g<0 ? `Giovi deve ${eur(-g)} a Simo.` : `Simo deve ${eur(g)} a Giovi.`; }
+let ultimiAvvisi = '';
+function programmaAvvisi(){
+  if(!window.AndroidAvvisi || !loaded) return;
+  const now = Date.now(), out = [];
+  for(const b of bills){ if(b.pagata || !/^\d{4}-\d{2}-\d{2}$/.test(b.scadenza||'')) continue; const [y,m,d] = b.scadenza.split('-').map(Number); const t = alle9(y, m-1, d-3);
+    if(t > now) out.push({t, titolo:`${BT[b.tipo]?.n || 'Bolletta'} in scadenza`, testo:`${billName(b)}, ${eur(b.importo)}: scade il ${d} ${MSS[m-1]}. Quando è pagata va segnata "Pagata" nell'app.`}); }
+  const da = bills.filter(b=>!b.pagata).length;
+  for(let i=0, y=today.getFullYear(), m=today.getMonth(); i<3; m++){ const t = alle9(y, m, 15); if(t <= now) continue; i++;
+    out.push({t, titolo:'Oggi è il 15: affitto e saldo', testo:testoSaldo() + (da ? ` Bollette da pagare: ${da}.` : '')}); }
+  out.sort((a,b)=>a.t-b.t); const j = JSON.stringify(out.slice(0, 20));
+  if(j === ultimiAvvisi) return; ultimiAvvisi = j; try{ AndroidAvvisi.programma(j); }catch(e){}
+}
+
+/* widget sulla schermata Home: saldo e tasto + */
+let ultimoWidget = '';
+function aggiornaWidget(){
+  if(!window.AndroidWidget || !loaded) return;
+  const cy = today.getFullYear(), cm = today.getMonth(); let tot = 0;
+  for(const x of items){ const [y,m] = ym(x.data); if(y===cy && m===cm && x.tipo!=='pagamento' && x.cat!=='affitto') tot += x.importo; }
+  const a = testoSaldo(), b = `${MS[cm]}: ${eur(tot)} senza affitto`;
+  if(a+b === ultimoWidget) return; ultimoWidget = a+b; try{ AndroidWidget.aggiorna(a, b); }catch(e){}
+}
+let dopoPin = false;
+window.daWidget = () => { if(!$('#pin').hidden || !started){ dopoPin = true; return; } location.hash = 'spese'; openAdd(); };
+
+/* PDF di fine anno: una pagina da salvare come PDF o stampare */
+function pdfAnno(y){
+  const xs = items.filter(x=>x.tipo!=='pagamento' && +x.data.slice(0,4)===y).sort((a,b)=>a.data<b.data?-1:1);
+  const pays = items.filter(x=>x.tipo==='pagamento' && +x.data.slice(0,4)===y);
+  const sum = f => r2(xs.filter(f).reduce((s,x)=>s+x.importo,0));
+  const tot = sum(()=>true), aff = sum(x=>x.cat==='affitto'), bol = sum(x=>x.cat!=='affitto' && isBillX(x));
+  const q = p => r2(xs.reduce((s,x)=>s+(x.quote?.[p]||0),0)), pg = p => r2(xs.reduce((s,x)=>s+paidBy(x,p),0));
+  const mesi = Array.from({length:12},(_,i)=>{ const inM = x=>+x.data.slice(5,7)===i+1; return [MS[i], sum(inM), sum(x=>inM(x)&&x.cat==='affitto'), sum(x=>inM(x)&&x.cat!=='affitto'&&isBillX(x))]; }).filter(r=>r[1]>0);
+  const byC = {}; xs.forEach(x=>{ byC[x.cat] = (byC[x.cat]||0) + x.importo; });
+  const cats = Object.keys(byC).sort((a,b)=>byC[b]-byC[a]);
+  const bl = bills.filter(b=>String(b.al||b.dal||'').slice(0,4)===String(y)).sort((a,b)=>(a.dal||'')<(b.dal||'')?-1:1);
+  const e = eur, h = esc;
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Spese di casa ${y}</title><style>
+  body{font-family:system-ui,-apple-system,Roboto,sans-serif;color:#15171c;margin:28px;font-size:12px}
+  h1{font-size:24px;margin:0} h2{font-size:15px;margin:22px 0 8px;border-bottom:2px solid #00B386;padding-bottom:4px}
+  .sub{color:#666} .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .kpi div{border:1px solid #ddd;border-radius:8px;padding:8px 10px} .kpi b{display:block;font-size:16px;margin-top:2px}
+  table{width:100%;border-collapse:collapse} th,td{padding:4px 6px;border-bottom:1px solid #eee;text-align:left} th{background:#FFD965}
+  td.n,th.n{text-align:right;white-space:nowrap} tr{page-break-inside:avoid}
+  </style></head><body>
+  <h1>Spese di casa ${y}</h1><div class="sub">Giovi e Simo · creato il ${fdate(iso(new Date()))}</div>
+  <div class="kpi"><div>Totale spese<b>${e(tot)}</b></div><div>Senza affitto<b>${e(tot-aff)}</b></div><div>Di cui bollette<b>${e(bol)}</b></div>
+  <div>Parte di Giovi<b>${e(q('giovanni'))}</b></div><div>Parte di Simo<b>${e(q('simona'))}</b></div><div>Saldo di oggi<b style="font-size:13px">${h(testoSaldo())}</b></div>
+  <div>Pagato da Giovi<b>${e(pg('giovanni'))}</b></div><div>Pagato da Simo<b>${e(pg('simona'))}</b></div><div>Pagamenti tra voi<b>${pays.length}</b></div></div>
+  <h2>Mese per mese</h2><table><tr><th>Mese</th><th class="n">Totale</th><th class="n">Affitto</th><th class="n">Bollette</th><th class="n">Altro</th></tr>
+  ${mesi.map(r=>`<tr><td>${r[0]}</td><td class="n">${e(r[1])}</td><td class="n">${e(r[2])}</td><td class="n">${e(r[3])}</td><td class="n">${e(r[1]-r[2]-r[3])}</td></tr>`).join('')}</table>
+  <h2>Per categoria</h2><table><tr><th>Categoria</th><th>Gruppo</th><th class="n">Totale</th><th class="n">%</th></tr>
+  ${cats.map(k=>`<tr><td>${h(cat(k).n)}</td><td>${h(G[cat(k).g]?.n||'')}</td><td class="n">${e(byC[k])}</td><td class="n">${tot?Math.round(byC[k]/tot*100):0}%</td></tr>`).join('')}</table>
+  ${bl.length ? `<h2>Bollette</h2><table><tr><th>Bolletta</th><th>Scadenza</th><th>Pagata il</th><th class="n">Importo</th></tr>
+  ${bl.map(b=>`<tr><td>${h(billName(b))}</td><td>${b.scadenza?fdate(b.scadenza):''}</td><td>${b.pagataIl?fdate(b.pagataIl):(b.pagata?'sì':'da pagare')}</td><td class="n">${e(b.importo)}</td></tr>`).join('')}</table>` : ''}
+  <h2>Tutte le spese (${xs.length})</h2><table><tr><th>Data</th><th>Descrizione</th><th>Categoria</th><th>Pagato da</th><th class="n">Importo</th></tr>
+  ${xs.map(x=>`<tr><td>${fdate(x.data)}</td><td>${h(x.descr)}${x.note?` <span class="sub">· ${h(x.note)}</span>`:''}</td><td>${h(cat(x.cat).n)}</td><td>${x.pagati?'Giovi e Simo':h(PEOPLE[x.pagatoDa]||'')}</td><td class="n">${e(x.importo)}</td></tr>`).join('')}</table>
+  </body></html>`;
+  if(window.AndroidStampa){ try{ AndroidStampa.pdf('Spese di casa ' + y, html); }catch(err){} return; }
+  const w = window.open('', '_blank'); if(w){ w.document.write(html); w.document.close(); setTimeout(()=>w.print(), 300); }
+}
+$('#pdfBtn').onclick = () => pdfAnno(year);
+
 /* ---------- lettura ---------- */
 let loading = false;
 async function load(){
@@ -1184,7 +1284,7 @@ async function hashPin(p){ const b = await crypto.subtle.digest('SHA-256', new T
 let started = false, typed = '', tries = 0, lockedUntil = 0, hiddenAt = 0;
 const dots = () => $('#pinDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f', i < typed.length));
 function lock(){ typed = ''; dots(); $('#pinMsg').textContent = ''; document.querySelectorAll('.overlay.on').forEach(o=>o.classList.remove('on')); $('#pin').hidden = false; }
-function unlock(){ $('#pin').hidden = true; if(!started){ started = true; start(); } }
+function unlock(){ $('#pin').hidden = true; if(!started){ started = true; start(); } if(dopoPin){ dopoPin = false; setTimeout(()=>window.daWidget(), 150); } }
 if(!PIN_HASH) unlock();
 else {
   lock();

@@ -19,6 +19,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private android.webkit.ValueCallback<Uri[]> sceltaFile;
     private static final int SCEGLI_FILE = 41;
+    private Uri fotoUri;
+    private WebView stampa;
+    private boolean daWidget, caricata;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -45,11 +48,26 @@ public class MainActivity extends Activity {
                         : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
             }
         }, "AndroidSchermo");
+        final android.content.Context ctx = getApplicationContext();
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void programma(String json) { Avvisi.salva(ctx, json); }
+        }, "AndroidAvvisi");
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void aggiorna(String saldo, String mese) { SaldoWidget.salva(ctx, saldo, mese); }
+        }, "AndroidWidget");
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void pdf(final String titolo, final String html) { runOnUiThread(() -> stampaPdf(titolo, html)); }
+        }, "AndroidStampa");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
             }
+            @Override
+            public void onPageFinished(WebView v, String url) { caricata = true; chiamaWidget(); }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -70,13 +88,35 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (sceltaFile != null) sceltaFile.onReceiveValue(null);
                 sceltaFile = cb;
+                boolean soloFoto = true;
+                String[] tipi = params.getAcceptTypes();
+                if (tipi == null || tipi.length == 0) soloFoto = false;
+                else for (String t : tipi) if (t == null || !t.startsWith("image/")) soloFoto = false;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "image/*"});
+                if (soloFoto) i.setType("image/*");
+                else {
+                    i.setType("*/*");
+                    i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "image/*"});
+                }
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                Intent scelta = Intent.createChooser(i, soloFoto ? "Foto dello scontrino" : "Scegli il file");
+                fotoUri = null;
+                if (soloFoto) {
+                    // per lo scontrino si può anche scattare la foto al momento
+                    try {
+                        java.io.File dir = new java.io.File(getCacheDir(), "foto");
+                        dir.mkdirs();
+                        java.io.File f = new java.io.File(dir, "scontrino-" + System.currentTimeMillis() + ".jpg");
+                        fotoUri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".file", f);
+                        Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        cam.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, fotoUri);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        scelta.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                    } catch (Exception e) { fotoUri = null; }
+                }
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Scegli il file"), SCEGLI_FILE);
+                    startActivityForResult(scelta, SCEGLI_FILE);
                 } catch (Exception e) {
                     sceltaFile = null;
                     return false;
@@ -86,6 +126,10 @@ public class MainActivity extends Activity {
         });
         s.setSupportMultipleWindows(true);
         setContentView(web);
+        daWidget = getIntent() != null && "it.casa.spese.AGGIUNGI".equals(getIntent().getAction());
+        Avvisi.canale(this);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 5);
         if (state != null) web.restoreState(state);
         else web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
     }
@@ -104,8 +148,39 @@ public class MainActivity extends Activity {
                 out = new Uri[]{ data.getData() };
             }
         }
+        if (out == null && res == RESULT_OK && fotoUri != null) out = new Uri[]{ fotoUri };
+        fotoUri = null;
         sceltaFile.onReceiveValue(out);
         sceltaFile = null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if ("it.casa.spese.AGGIUNGI".equals(intent.getAction())) { daWidget = true; chiamaWidget(); }
+    }
+
+    /** Tasto + del widget: apre il modulo della nuova spesa (dopo il PIN, se serve). */
+    private void chiamaWidget() {
+        if (!daWidget || !caricata) return;
+        daWidget = false;
+        web.evaluateJavascript("window.daWidget&&window.daWidget()", null);
+    }
+
+    /** PDF di fine anno: la pagina preparata dall'app va al servizio di stampa di Android («Salva come PDF»). */
+    private void stampaPdf(final String titolo, String html) {
+        stampa = new WebView(this);
+        stampa.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                android.print.PrintManager pm = (android.print.PrintManager) getSystemService(PRINT_SERVICE);
+                if (pm == null) return;
+                pm.print(titolo, v.createPrintDocumentAdapter(titolo),
+                        new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build());
+            }
+        });
+        stampa.loadDataWithBaseURL("https://appassets.androidplatform.net/assets/", html, "text/html", "utf-8", null);
     }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }

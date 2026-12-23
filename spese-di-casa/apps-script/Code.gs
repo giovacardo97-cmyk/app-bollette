@@ -1,4 +1,4 @@
-// Script per l'app "SPESE DI CASA" (spese + bollette), versione 3.0.
+// Script per l'app "SPESE DI CASA" (spese + bollette), versione 4.2.
 // Va incollato nel foglio "SPESE DI CASA" (Estensioni > Apps Script).
 // Le parti delle bollette sono le stesse dell'app "Le mie bollette" 2.2;
 // in più legge e scrive il foglio "Spese".
@@ -167,6 +167,7 @@ function scrivi_(p) {
     if (p.azione === 'elimina') return elimina_(p);
     if (p.azione === 'spese') return salvaSpese_(p.voci || []);
     if (p.azione === 'eliminaSpesa') return eliminaSpesa_(p.id);
+    if (p.azione === 'scontrino') return scontrino_(p);
     return { errore: 'Azione sconosciuta' };
   } catch (err) {
     return { errore: String(err && err.message || err) };
@@ -642,6 +643,9 @@ function salvaSpese_(voci) {
     });
     const i = ids.indexOf(String(o.ID));
     if (i >= 0) {
+      // le colonne che l'app non manda (per esempio "Scontrino") restano come sono
+      const prima = f.sh.getRange(i + 2, 1, 1, row.length).getValues()[0];
+      f.head.forEach((h, k) => { if (o[h] === undefined) row[k] = prima[k]; });
       f.sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
     } else {
       last++;
@@ -661,4 +665,44 @@ function eliminaSpesa_(id) {
   if (i < 0) return { errore: 'Spesa non trovata nel foglio' };
   f.sh.deleteRow(i + 2);
   return { ok: true };
+}
+
+
+// ---------------------------------------------------------------------------
+// Dalla versione 4.2: la foto dello scontrino.
+// L'app manda la foto (già rimpicciolita) e lo script la salva nella cartella
+// "Scontrini" accanto al foglio; il link finisce nella colonna "Scontrino"
+// della spesa (la colonna viene aggiunta da sola la prima volta).
+
+function cartellaScontrini_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const padri = DriveApp.getFileById(ss.getId()).getParents();
+  const padre = padri.hasNext() ? padri.next() : DriveApp.getRootFolder();
+  const it = padre.getFoldersByName('Scontrini');
+  return it.hasNext() ? it.next() : padre.createFolder('Scontrini');
+}
+
+function scontrino_(p) {
+  if (!p.id || !p.dati) return { errore: 'Foto mancante' };
+  const f = fogliSpese_();
+  let c = f.head.indexOf('Scontrino');
+  if (c < 0) {
+    c = f.head.length;
+    f.sh.getRange(1, c + 1).setValue('Scontrino');
+    f.head.push('Scontrino');
+  }
+  const n = Math.max(f.sh.getLastRow() - 1, 0);
+  const ids = n ? f.sh.getRange(2, f.head.indexOf('ID') + 1, n, 1).getValues().map(r => String(r[0])) : [];
+  const i = ids.indexOf(String(p.id));
+  if (i < 0) return { errore: 'Spesa non trovata nel foglio' };
+  const riga = f.sh.getRange(i + 2, 1, 1, f.head.length).getValues()[0];
+  let data = riga[f.head.indexOf('Data')];
+  if (data instanceof Date) data = Utilities.formatDate(data, 'Europe/Rome', 'yyyy-MM-dd');
+  const descr = String(riga[f.head.indexOf('Descrizione')] || 'Spesa').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  const nome = (String(data || '').slice(0, 10) + ' ' + descr).trim() + '.jpg';
+  const blob = Utilities.newBlob(Utilities.base64Decode(p.dati), p.tipo || 'image/jpeg', nome);
+  const file = cartellaScontrini_().createFile(blob);
+  const link = file.getUrl();
+  f.sh.getRange(i + 2, c + 1).setValue(link);
+  return { ok: true, link: link };
 }
