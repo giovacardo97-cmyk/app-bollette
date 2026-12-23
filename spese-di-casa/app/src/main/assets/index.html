@@ -105,10 +105,12 @@ a.chip{text-decoration:none;color:inherit}
 .sumbig{font-size:clamp(32px,8vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:6px 0 10px}
 .sbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin-bottom:8px}.sbar i{display:block}
 .summe{margin-top:10px;font-weight:700;font-size:15px}.summe b{background:var(--lime);color:#16181D;font-weight:800;padding:2px 9px;border-radius:9px}
-.saldo{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--card);border:1.5px solid var(--line)}
-.saldo.o{border-color:rgba(255,59,92,.55)}.saldo.l{border-color:rgba(0,179,134,.55)}
-.saldo b{font-weight:800}.saldo .o{color:#E5304F}.saldo .l{color:#00936D}
-.saldo .go{margin-left:auto;color:var(--mut);font-size:13px;font-weight:600}
+.saldo{display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 10px 10px 18px;border-radius:18px;font-size:15px;font-weight:600;color:var(--ink);background:var(--card);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.saldo .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saldo b{font-weight:800;font-size:18px;white-space:nowrap}.saldo .o{color:#F0365A}.saldo .l{color:#00A57A}
+.saldo.o{background:rgba(229,48,79,.14)}.saldo.l{background:rgba(0,179,134,.14)}
+.saldo .pz{flex:none;height:auto;padding:11px 18px;border-radius:14px;font-size:14px;border:0;color:#fff;background:#15171C}
+.saldo.o .pz{background:#E5304F}.saldo.l .pz{background:#00B386}
 .frow{display:flex;gap:8px;align-items:center}.frow .chips{flex:1}
 .lens{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer}
 .lens[aria-expanded=true]{background:var(--lime);color:#16181D}
@@ -224,7 +226,6 @@ body.nofade{padding-bottom:0}
 .due .bl .btn{height:38px;padding:0 14px;font-size:13px}
 
 /* blocco 1: pareggia, chi sei, bollette da controllare, affitto nei totali, note */
-.srow{display:flex;gap:8px;align-items:stretch}.srow .saldo{flex:1}
 .pz{height:auto;padding:0 14px;border-radius:16px;font-size:13px}
 .month .mh{display:flex;gap:8px;align-items:center}
 .rt{font:inherit;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer}
@@ -261,7 +262,7 @@ body.nofade{padding-bottom:0}
 <div id="dueBox"></div>
 <div class="grid two">
 <div class="grid" style="gap:12px">
-<div class="srow"><a class="saldo" href="#saldi" id="hBal">Calcolo il saldo…</a><button type="button" class="btn pz" id="pzBtn" hidden>Pareggia</button></div>
+<div class="saldo" id="hBox" role="link" tabindex="0" aria-label="Apri i saldi"><span class="tx" id="hBal">Calcolo il saldo…</span><button type="button" class="btn pz" id="pzBtn" hidden>Pareggia</button></div>
 <div class="frow"><button type="button" class="lens" id="qBtn" aria-label="Cerca" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></button><input type="search" id="q" placeholder="Cerca una spesa, un negozio…" aria-label="Cerca" hidden><div class="chips" id="fChips"></div></div>
 <div id="list"></div>
 </div>
@@ -622,7 +623,7 @@ function rowHtml(x, plain){
 function renderSpese(){
   renderDue();
   const b = balances(), me = b[ME], O = PEOPLE[other(ME)];
-  $('#hBal').innerHTML = (!loaded ? 'Carico…' : Math.abs(me)<0.005 ? 'Tra voi siete <b class="l">in pari</b>' : me<0 ? `${esc(PEOPLE[ME])} deve <b class="o">${eur(-me)}</b> a ${esc(O)}` : `${esc(O)} deve <b class="l">${eur(me)}</b> a ${esc(PEOPLE[ME])}`) + ' <span class="go" aria-hidden="true">Saldi ›</span>'; $('#hBal').className = 'saldo' + (!loaded || Math.abs(me)<0.005 ? '' : me<0 ? ' o' : ' l');
+  $('#hBal').innerHTML = (!loaded ? 'Carico…' : Math.abs(me)<0.005 ? 'Tra voi siete <b class="l">in pari</b>' : me<0 ? `${esc(PEOPLE[ME])} deve <b class="o">${eur(-me)}</b> a ${esc(O)}` : `${esc(O)} deve <b class="l">${eur(me)}</b> a ${esc(PEOPLE[ME])}`); $('#hBox').className = 'saldo' + (!loaded || Math.abs(me)<0.005 ? '' : me<0 ? ' o' : ' l');
   updPz(me);
   const cy = today.getFullYear(), cm = today.getMonth(); const inM = x => { const [y,m] = ym(x.data); return y===cy && m===cm && x.tipo!=='pagamento'; };
 
@@ -964,7 +965,7 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.21';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -1067,6 +1068,9 @@ async function runRecurring(){
 function setRent(v){ withRent = v; try{ localStorage.setItem('conAffitto', v ? '1' : '0'); }catch(e){} render(); }
 /* pareggia: un tocco accanto al saldo registra il pagamento che azzera i conti */
 function pzDati(){ const b = balances(), d = IDS.find(p => b[p] < -0.004); if(!d) return null; return {d, c: other(d), amt: r2(-b[d])}; }
+/* tutto il riquadro del saldo porta ai saldi, tranne il tasto Pareggia */
+$('#hBox').onclick = e => { if(!e.target.closest('#pzBtn')) location.hash = 'saldi'; };
+$('#hBox').onkeydown = e => { if(e.key==='Enter' && e.target.id==='hBox') location.hash = 'saldi'; };
 function updPz(){ const z = pzDati(); $('#pzBtn').hidden = !loaded || !z; }
 $('#pzBtn').onclick = () => { const z = pzDati(); if(!z) return; $('#pzTxt').textContent = `${PEOPLE[z.d]} dà ${eur(z.amt)} a ${PEOPLE[z.c]}: così siete in pari.`; $('#pzDate').value = iso(new Date()); $('#pzMsg').textContent = ''; $('#pzOv').classList.add('on'); };
 $('#pzForm').addEventListener('submit', async e => { e.preventDefault(); const z = pzDati(); if(!z){ $('#pzOv').classList.remove('on'); return; }
