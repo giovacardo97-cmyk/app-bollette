@@ -1,5 +1,7 @@
 # SPESE DI CASA 3.2
 
+> Guida completa e aggiornata: [GUIDA-PROGETTO.md](GUIDA-PROGETTO.md).
+
 App Android unica per le spese divise tra Giovanni e Simona e per le bollette.
 È un progetto separato: l'app **Bollette 2.2** (cartella `app/` del repository, branch `main`)
 resta com'è e continua a usare il suo foglio "Bollette di casa".
