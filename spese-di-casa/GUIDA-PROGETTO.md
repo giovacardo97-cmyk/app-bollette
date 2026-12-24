@@ -2,7 +2,7 @@
 
 Questa guida spiega com'è fatta l'app **Spese di casa**, quali sono le regole e le scelte di Giovanni, e come si continua a svilupparla. È scritta per chi la porterà avanti, persona o assistente AI (Claude, Gemini, ChatGPT, Antigravity…): con questa guida e il codice sorgente basta per lavorarci senza dover ricostruire niente.
 
-Versione dell'app quando la guida è stata aggiornata: **4.22** (24/12/2026).
+Versione dell'app quando la guida è stata aggiornata: **4.23** (24/12/2026).
 
 ---
 
@@ -82,7 +82,7 @@ Chiamate (GET con `?k=CHIAVE&azione=…`, POST con corpo JSON `{k, azione, …}`
 - Lingua del foglio italiana: nelle formule si usa `;` e la virgola decimale.
 - Stile dei fogli voluto da Giovanni: come il suo file "KOV" (intestazioni gialle `#FFD965`, cornici nere spesse, celle colorate, tendine a scelta).
 
-## 4. Funzioni dell'app (versione 4.22)
+## 4. Funzioni dell'app (versione 4.23)
 
 - **Spese**: lista per mese (il totale del mese esclude l'affitto, il tasto "con affitto/senza affitto" lo include ed è ricordato), ricerca, filtri per gruppo, note visibili, ricorrenti (l'ultima di una serie genera le successive con ID fissi).
 - **Saldo** in alto, in un riquadro colorato su una riga: rosso se deve chi usa il telefono, verde se deve l'altro. Toccandolo si apre la pagina Saldi. Dentro c'è il tasto **Pareggia**, che registra il pagamento che azzera i conti.
@@ -96,6 +96,7 @@ Chiamate (GET con `?k=CHIAVE&azione=…`, POST con corpo JSON `{k, azione, …}`
 - **PIN** a 4 cifre a ogni apertura e dopo 1 minuto in background (lo stesso della vecchia app; nella build c'è solo il suo hash).
 - **"Chi sei?"** al primo avvio (Giovi o Simo). Si cambia in Saldi → "Chi sei su questo dispositivo".
 - **Tema chiaro/scuro**: si cambia toccando il logo.
+- **Schermo protetto** (dalla 4.23, scelta di Giovanni): niente screenshot né registrazioni dello schermo, e anteprima oscurata tra le app aperte (`FLAG_SECURE` in `MainActivity`), come le app delle banche. Per chiedere modifiche grafiche si usa l'artefatto web o una foto fatta con un altro telefono.
 
 ## 5. Regole e scelte di Giovanni (da rispettare)
 
@@ -115,7 +116,7 @@ Chiamate (GET con `?k=CHIAVE&azione=…`, POST con corpo JSON `{k, azione, …}`
 ## 6. Come si fa una nuova versione
 
 1. Modifica il codice sul branch `spese-di-casa`.
-2. Aumenta la versione in **tre** punti (numeri decimali: 4.3 > 4.22 > 4.21 > 4.2):
+2. Aumenta la versione in **tre** punti (numeri decimali: 4.3 > 4.23 > 4.22 > 4.2):
    - `app/src/main/assets/index.html` → `const APP_VERSION = '4.xx'`
    - `app/build.gradle` → `versionName '4.xx'`
    - `.github/workflows/spese.yml` → nome della release `spese-v4.xx-…` e titolo `Spese di casa 4.xx`
