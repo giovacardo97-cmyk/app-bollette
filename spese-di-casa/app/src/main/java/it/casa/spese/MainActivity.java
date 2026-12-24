@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
     private Uri fotoUri;
     private WebView stampa;
     private boolean daWidget, caricata;
+    private Cassa cassa;
+    private static final int SBLOCCO = 42;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -51,6 +53,15 @@ public class MainActivity extends Activity {
             }
         }, "AndroidSchermo");
         final android.content.Context ctx = getApplicationContext();
+        cassa = new Cassa(ctx);
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public boolean disponibile() { return cassa.disponibile(); }
+            @JavascriptInterface public boolean aperta() { return cassa.aperta(); }
+            @JavascriptInterface public void chiudi() { cassa.chiudi(); }
+            @JavascriptInterface public String leggi(String nome) { return cassa.leggi(nome); }
+            @JavascriptInterface public boolean scrivi(String nome, String valore) { return cassa.scrivi(nome, valore); }
+            @JavascriptInterface public void sblocca() { runOnUiThread(() -> chiediSblocco(false)); }
+        }, "AndroidCassa");
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void programma(String json) { Avvisi.salva(ctx, json); }
@@ -136,8 +147,52 @@ public class MainActivity extends Activity {
         else web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
     }
 
+    private void js(String codice) { web.evaluateJavascript(codice, null); }
+
+    /** Sblocco: impronta (o codice del telefono) e poi apertura della cassaforte. */
+    private void chiediSblocco(boolean soloCodice) {
+        if (!cassa.disponibile()) { js("window.sbloccoNativo&&window.sbloccoNativo(false)"); return; }
+        if (Build.VERSION.SDK_INT >= 29 && !soloCodice) {
+            android.hardware.biometrics.BiometricPrompt.Builder b = new android.hardware.biometrics.BiometricPrompt.Builder(this)
+                    .setTitle("Spese di casa")
+                    .setSubtitle("Sblocca con l'impronta o con il codice del telefono");
+            if (Build.VERSION.SDK_INT >= 30)
+                b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+                        | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+            else
+                b.setDeviceCredentialAllowed(true);
+            try {
+                b.build().authenticate(new android.os.CancellationSignal(), getMainExecutor(),
+                        new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { dopoSblocco(); }
+                            @Override public void onAuthenticationError(int codice, CharSequence msg) { js("window.sbloccoAnnullato&&window.sbloccoAnnullato()"); }
+                        });
+                return;
+            } catch (Exception e) { /* si passa al codice del telefono */ }
+        }
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        Intent i = km == null ? null : km.createConfirmDeviceCredentialIntent("Spese di casa", "Sblocca con l'impronta o con il codice del telefono");
+        if (i == null) { js("window.sbloccoNativo&&window.sbloccoNativo(false)"); return; }
+        try { startActivityForResult(i, SBLOCCO); } catch (Exception e) { js("window.sbloccoNativo&&window.sbloccoNativo(false)"); }
+    }
+
+    private boolean riprovato;
+    private void dopoSblocco() {
+        String r = cassa.apri();
+        if ("ok".equals(r)) { riprovato = false; js("window.sbloccoNativo&&window.sbloccoNativo(true)"); return; }
+        // impronta "debole" che non apre il Keystore: si chiede una volta il codice del telefono
+        if ("auth".equals(r) && !riprovato) { riprovato = true; chiediSblocco(true); return; }
+        riprovato = false;
+        js("window.sbloccoNativo&&window.sbloccoNativo(false)");
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
+        if (req == SBLOCCO) {
+            if (res == RESULT_OK) dopoSblocco();
+            else { riprovato = false; js("window.sbloccoAnnullato&&window.sbloccoAnnullato()"); }
+            return;
+        }
         if (req != SCEGLI_FILE) { super.onActivityResult(req, res, data); return; }
         if (sceltaFile == null) return;
         Uri[] out = null;

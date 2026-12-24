@@ -2,7 +2,7 @@
 
 Questa guida spiega com'è fatta l'app **Spese di casa**, quali sono le regole e le scelte di Giovanni, e come si continua a svilupparla. È scritta per chi la porterà avanti, persona o assistente AI (Claude, Gemini, ChatGPT, Antigravity…): con questa guida e il codice sorgente basta per lavorarci senza dover ricostruire niente.
 
-Versione dell'app quando la guida è stata aggiornata: **4.23** (24/12/2026).
+Versione dell'app quando la guida è stata aggiornata: **4.24** (24/12/2026).
 
 ---
 
@@ -53,7 +53,7 @@ spese-di-casa/
 
 - Pacchetto Android: `it.casa.spese`. Si installa accanto alla vecchia app Bollette senza sostituirla.
 - Le pagine vengono servite da `https://appassets.androidplatform.net/assets/…` (WebViewAssetLoader).
-- Ponti JavaScript → Android (oggetti `window.*`): `AndroidTema.imposta(scuro)`, `AndroidSchermo.orizzontale(si)`, `AndroidAvvisi.programma(json)`, `AndroidWidget.aggiorna(saldo, mese)`, `AndroidStampa.pdf(titolo, html)`. Se mancano (per esempio aprendo la pagina in un browser) l'app funziona lo stesso, senza quelle funzioni.
+- Ponti JavaScript → Android (oggetti `window.*`): `AndroidTema.imposta(scuro)`, `AndroidSchermo.orizzontale(si)`, `AndroidAvvisi.programma(json)`, `AndroidWidget.aggiorna(saldo, mese)`, `AndroidStampa.pdf(titolo, html)`, `AndroidCassa.disponibile/aperta/chiudi/leggi/scrivi/sblocca` (cassaforte e impronta). Se mancano (per esempio aprendo la pagina in un browser) l'app funziona lo stesso, senza quelle funzioni.
 - `window.indietro()` gestisce il tasto indietro di Android; `window.daWidget()` apre il modulo della nuova spesa dal widget.
 
 ### Collegamento al foglio
@@ -82,7 +82,7 @@ Chiamate (GET con `?k=CHIAVE&azione=…`, POST con corpo JSON `{k, azione, …}`
 - Lingua del foglio italiana: nelle formule si usa `;` e la virgola decimale.
 - Stile dei fogli voluto da Giovanni: come il suo file "KOV" (intestazioni gialle `#FFD965`, cornici nere spesse, celle colorate, tendine a scelta).
 
-## 4. Funzioni dell'app (versione 4.23)
+## 4. Funzioni dell'app (versione 4.24)
 
 - **Spese**: lista per mese (il totale del mese esclude l'affitto, il tasto "con affitto/senza affitto" lo include ed è ricordato), ricerca, filtri per gruppo, note visibili, ricorrenti (l'ultima di una serie genera le successive con ID fissi).
 - **Saldo** in alto, in un riquadro colorato su una riga: rosso se deve chi usa il telefono, verde se deve l'altro. Toccandolo si apre la pagina Saldi. Dentro c'è il tasto **Pareggia**, che registra il pagamento che azzera i conti.
@@ -93,7 +93,8 @@ Chiamate (GET con `?k=CHIAVE&azione=…`, POST con corpo JSON `{k, azione, …}`
 - **Grafici**: riquadro del mese con interruttori Affitto/Bollette, andamento mese per mese, per categoria, chi ha pagato, **PDF dell'anno** (servizio di stampa di Android → «Salva come PDF»).
 - **Avvisi alle 9**: 3 giorni prima della scadenza di ogni bolletta non pagata e il 15 di ogni mese (affitto, saldo, bollette da pagare).
 - **Widget** per la schermata Home: saldo, totale del mese senza affitto, tasto + per una nuova spesa.
-- **PIN** a 4 cifre a ogni apertura e dopo 1 minuto in background (lo stesso della vecchia app; nella build c'è solo il suo hash).
+- **Sblocco con impronta** (dalla 4.24) a ogni apertura e dopo 1 minuto in background. Se l'impronta non va si usa il codice del telefono, dentro la stessa finestra di Android. Sui telefoni senza blocco schermo resta il **PIN** a 4 cifre dell'app (lo stesso della vecchia app; nella build c'è solo il suo hash).
+- **Cassaforte** (dalla 4.24, `Cassa.java`): indirizzo e chiave dello script, cache di spese e bollette e spese da inviare sono cifrati (AES-GCM) con una chiave casuale. Quella chiave è a sua volta cifrata da una chiave del Keystore di Android, usabile solo per 30 secondi dopo l'impronta o il codice. In JavaScript `store.get/set` usa `window.AndroidCassa` per le voci in `SEGRETI`. Al primo sblocco i vecchi valori in chiaro (localStorage) vengono spostati nella cassaforte e cancellati. Widget e avvisi usano solo i loro testi, già visibili, e funzionano ad app chiusa. Se il blocco schermo del telefono viene tolto, la cassaforte si azzera: i dati restano nel foglio, ma indirizzo e chiave vanno reinseriti.
 - **"Chi sei?"** al primo avvio (Giovi o Simo). Si cambia in Saldi → "Chi sei su questo dispositivo".
 - **Tema chiaro/scuro**: si cambia toccando il logo.
 - **Schermo protetto** (dalla 4.23, scelta di Giovanni): niente screenshot né registrazioni dello schermo, e anteprima oscurata tra le app aperte (`FLAG_SECURE` in `MainActivity`), come le app delle banche. Per chiedere modifiche grafiche si usa l'artefatto web o una foto fatta con un altro telefono.
@@ -116,7 +117,7 @@ Chiamate (GET con `?k=CHIAVE&azione=…`, POST con corpo JSON `{k, azione, …}`
 ## 6. Come si fa una nuova versione
 
 1. Modifica il codice sul branch `spese-di-casa`.
-2. Aumenta la versione in **tre** punti (numeri decimali: 4.3 > 4.23 > 4.22 > 4.2):
+2. Aumenta la versione in **tre** punti (numeri decimali: 4.3 > 4.24 > 4.23 > 4.2):
    - `app/src/main/assets/index.html` → `const APP_VERSION = '4.xx'`
    - `app/build.gradle` → `versionName '4.xx'`
    - `.github/workflows/spese.yml` → nome della release `spese-v4.xx-…` e titolo `Spese di casa 4.xx`

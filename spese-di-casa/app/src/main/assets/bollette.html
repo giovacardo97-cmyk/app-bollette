@@ -508,7 +508,11 @@ $('#q').addEventListener('input', renderArchivio);
 
 /* ---------- settings ---------- */
 const DEFAULT_URL = window.APP_CONFIG?.url || '', DEFAULT_KEY = window.CRUSCOTTO ? window.APP_CONFIG.key : '';  // la chiave non sta nell'APK: si scrive dall'ingranaggio
-const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+/* indirizzo, chiave e dati salvati: se il telefono ha la cassaforte (impronta o codice), stanno lì cifrati e non in chiaro */
+const SEGRETI = ['url','key','cache','cacheSpese','cacheBollette','codaSpese'];
+const cassa = () => { try{ const c = window.AndroidCassa || window.parent?.AndroidCassa; return c && c.aperta() ? c : null; }catch(e){ return null; } };
+const store = { get(k){ const c = SEGRETI.includes(k) && cassa(); if(c){ const v = c.leggi(k); return v ? v : null; } try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ const c = SEGRETI.includes(k) && cassa(); if(c){ c.scrivi(k, String(v)); try{ localStorage.removeItem(k); }catch(e){} return; } try{ localStorage.setItem(k,v); }catch(e){} } };
 const cfg = () => ({ url: store.get('url') || DEFAULT_URL, key: store.get('key') || DEFAULT_KEY });
 function openSettings(){ const c = cfg(); $('#setUrl').value = c.url; $('#setKey').value = c.key; $('#setMsg').textContent=''; $('#setOv').classList.add('on'); }
 $('#setBtn').onclick = openSettings;

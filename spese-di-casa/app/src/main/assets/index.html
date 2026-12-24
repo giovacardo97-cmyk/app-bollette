@@ -198,12 +198,13 @@ body.nofade{padding-bottom:0}
 .f label.full{grid-column:1/-1}
 #pin{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px}
 #pin[hidden]{display:none}
+#bioBtn{display:none;gap:10px;font-size:17px;padding:14px 26px}#pin.bio #bioBtn{display:inline-flex}#pin.bio .pad,#pin.bio .dots{display:none}
 #pin h2{margin:0;font-size:20px}
 #pin .dots{display:flex;gap:16px}
 #pin .dots i{width:16px;height:16px;border-radius:8px;border:2px solid var(--ink);display:block}
 #pin .dots i.f{background:var(--ink)}
 #pin .dots.err{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-#pinMsg{min-height:20px;color:var(--mut);font-size:14px;margin:0}
+#pinMsg{min-height:20px;color:var(--mut);font-size:14px;margin:0;text-align:center;max-width:320px}
 #pin .pad{display:grid;grid-template-columns:repeat(3,64px);gap:12px 18px;touch-action:manipulation}
 #pin .pad button{width:64px;height:64px;border-radius:32px;border:0;background:var(--card);font-size:23px;font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .05s,background .05s}
 #pin .pad button:active,#pin .pad button.hit{transform:scale(.92);background:var(--line)}
@@ -473,6 +474,7 @@ body.nofade{padding-bottom:0}
 <h2 id="pinT">Inserisci il PIN</h2>
 <div class="dots" id="pinDots" aria-live="polite"><i></i><i></i><i></i><i></i></div>
 <p id="pinMsg"></p>
+<button type="button" class="btn lime" id="bioBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3M8.5 8.5a5 5 0 0 1 8.5 3.5c0 2.5-.5 4.5-1.5 6.5M7 12c0 2-.3 3.6-1 5M12 6a6 6 0 0 0-6 6M18 7.5A8 8 0 0 0 4 12M10 20c1-2 1.8-4.4 2-6"/></svg>Sblocca</button>
 <div class="pad" id="pinPad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><span></span><button>0</button><button class="ghost" data-del aria-label="Cancella">⌫</button></div>
 </div>
 
@@ -968,10 +970,14 @@ new MutationObserver(() => { if(chosen && document.documentElement.dataset.theme
 applyTheme();
 
 /* ---------- archivio: il foglio "Spese" su Google Drive, tramite lo script ---------- */
-const APP_VERSION = '4.23';
+const APP_VERSION = '4.24';
 $('#verSet').textContent = APP_VERSION;
 const DEFAULT_URL = window.APP_CONFIG?.url || '';
-const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+/* indirizzo, chiave e dati salvati: se il telefono ha la cassaforte (impronta o codice), stanno lì cifrati e non in chiaro */
+const SEGRETI = ['url','key','cache','cacheSpese','cacheBollette','codaSpese'];
+const cassa = () => { try{ const c = window.AndroidCassa || window.parent?.AndroidCassa; return c && c.aperta() ? c : null; }catch(e){ return null; } };
+const store = { get(k){ const c = SEGRETI.includes(k) && cassa(); if(c){ const v = c.leggi(k); return v ? v : null; } try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ const c = SEGRETI.includes(k) && cassa(); if(c){ c.scrivi(k, String(v)); try{ localStorage.removeItem(k); }catch(e){} return; } try{ localStorage.setItem(k,v); }catch(e){} } };
 const cfg = () => ({ url: store.get('url') || DEFAULT_URL, key: store.get('key') || '' });
 const qs = (u, o) => u + (u.includes('?')?'&':'?') + Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
 
@@ -1020,9 +1026,9 @@ async function post(body){
   if(j?.errore) throw new Error(j.errore); return j;
 }
 /* spese senza rete: restano nel telefono con l'etichetta "da inviare" e partono appena il foglio risponde */
-let coda = (()=>{ try{ return JSON.parse(localStorage.getItem('codaSpese')||'[]') || []; }catch(e){ return []; } })();
+let coda = []; /* si legge all'avvio, dopo lo sblocco */
 const inCoda = id => coda.some(o=>o.id===id);
-function saveCoda(){ try{ localStorage.setItem('codaSpese', JSON.stringify(coda)); }catch(e){} }
+function saveCoda(){ store.set('codaSpese', JSON.stringify(coda)); }
 function inCodaAdd(o){ coda = coda.filter(y=>y.id!==o.id); coda.push(o); saveCoda(); }
 function applicaCoda(){ for(const o of coda){ if(o.op==='foto') continue; if(o.op==='elimina') items = items.filter(x=>x.id!==o.id); else { const i = items.findIndex(y=>y.id===o.id); if(i>=0) items[i] = o.x; else items.push(o.x); } } }
 let inviando = false;
@@ -1281,6 +1287,7 @@ window.indietro = function(){
 function start(){
   try{ bills = JSON.parse(store.get('cacheBollette')||'[]') || []; }catch(e){}
   try{ const c = JSON.parse(store.get('cacheSpese')||'null'); if(Array.isArray(c?.items)){ items = c.items.filter(valid); loaded = items.length > 0; if(c.aggiornato) $('#upd').textContent = 'Aggiornato alle ' + new Date(c.aggiornato).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); } }catch(e){}
+  try{ coda = JSON.parse(store.get('codaSpese')||'[]') || []; }catch(e){ coda = []; }
   applicaCoda(); route(); load(); chiediChiSei();
   window.addEventListener('online', () => load());
 }
@@ -1290,9 +1297,19 @@ const PIN_HASH = window.APP_CONFIG?.pin || '';
 async function hashPin(p){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('APPBOLLETTE:' + p)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 let started = false, typed = '', tries = 0, lockedUntil = 0, hiddenAt = 0;
 const dots = () => $('#pinDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f', i < typed.length));
-function lock(){ typed = ''; dots(); $('#pinMsg').textContent = ''; document.querySelectorAll('.overlay.on').forEach(o=>o.classList.remove('on')); $('#pin').hidden = false; }
+function lock(){ typed = ''; dots(); $('#pinMsg').textContent = ''; document.querySelectorAll('.overlay.on').forEach(o=>o.classList.remove('on')); $('#pin').hidden = false;
+  if(CASSA){ $('#pin').classList.add('bio'); $('#pinT').textContent = 'Spese di casa è bloccata'; try{ AndroidCassa.chiudi(); }catch(e){} setTimeout(chiediImpronta, 250); } }
+/* impronta (o codice del telefono): apre la cassaforte con chiave e dati, poi l'app */
+function chiediImpronta(){ $('#pinMsg').textContent = ''; try{ AndroidCassa.sblocca(); }catch(e){ window.sbloccoNativo(false); } }
+function migraCassa(){ const c = cassa(); if(!c) return; for(const k of SEGRETI){ let v = null; try{ v = localStorage.getItem(k); }catch(e){} if(v !== null){ c.scrivi(k, v); try{ localStorage.removeItem(k); }catch(e){} } } }
+window.sbloccoNativo = ok => { if(ok){ migraCassa(); tries = 0; unlock(); return; }
+  /* cassaforte non disponibile: resta il PIN dell'app, come prima */
+  $('#pin').classList.remove('bio'); $('#pinT').textContent = 'Inserisci il PIN'; $('#pinMsg').textContent = 'Impronta non disponibile, usa il PIN.'; };
+window.sbloccoAnnullato = () => { $('#pinMsg').textContent = 'Tocca «Sblocca» per usare l\'impronta o il codice del telefono.'; };
+$('#bioBtn').onclick = chiediImpronta;
 function unlock(){ $('#pin').hidden = true; if(!started){ started = true; start(); } if(dopoPin){ dopoPin = false; setTimeout(()=>window.daWidget(), 150); } }
-if(!PIN_HASH) unlock();
+const CASSA = (()=>{ try{ return !!(window.AndroidCassa && AndroidCassa.disponibile()); }catch(e){ return false; } })();
+if(!PIN_HASH && !CASSA) unlock();
 else {
   lock();
   /* ogni tocco conta subito (pointerdown), anche premendo velocemente lo stesso numero due volte */
